@@ -1,0 +1,30 @@
+# Core
+Flask==3.1.1
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.1.0
+Flask-Login==0.6.3
+Flask-WTF==1.2.2
+Flask-Limiter==3.9.0
+WTForms==3.2.1
+
+# Database
+SQLAlchemy==2.0.36
+PyMySQL==1.1.1
+cryptography==44.0.0
+
+# Security
+argon2-cffi==23.1.0
+pyotp==2.9.0
+qrcode[pil]==8.0
+
+# Utilities
+python-dotenv==1.0.1
+email-validator==2.2.0
+Pillow==11.1.0
+
+# PDF & Export
+WeasyPrint==63.1
+openpyxl==3.1.5
+
+# Rate limiting storage
+limits==4.0.1
