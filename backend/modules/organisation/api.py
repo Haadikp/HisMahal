@@ -9,7 +9,7 @@ from ninja.files import UploadedFile
 from ninja.pagination import paginate
 
 from core import audit, files
-from core.errors import NotFound
+from core.errors import Forbidden, NotFound
 from core.numbering import format_number
 from core.pagination import PagePagination
 from core.permissions import require
@@ -176,6 +176,9 @@ def set_current_year(request: HttpRequest, public_id: UUID):
 @router.post("/financial-years/{public_id}/close", response=FinancialYearOut)
 def close_financial_year(request: HttpRequest, public_id: UUID):
     require(request, "financial_years", "approve")
+    if not request.user.is_superuser:
+        # Matrix: Mahal Admin may lock months but only Super Admin closes a whole year.
+        raise Forbidden("Only a Super Admin can close a financial year.")
     return services.close_financial_year(_get_fy(public_id), user=request.user)
 
 

@@ -35,6 +35,7 @@ MIDDLEWARE = [
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "core.middleware.SecurityHeadersMiddleware",
     "core.middleware.RejectDuplicateQueryParamsMiddleware",
+    "modules.identity.middleware.SessionGuardMiddleware",
     "core.scoping.ScopeMiddleware",
     "core.idempotency.IdempotencyMiddleware",
 ]
@@ -154,9 +155,10 @@ FILE_SERVE_WITH_X_ACCEL = env_bool("FILE_SERVE_WITH_X_ACCEL", False)
 FILE_X_ACCEL_PREFIX = "/protected-files/"
 
 IDEMPOTENCY_TTL_HOURS = 24
-IDEMPOTENCY_EXEMPT_PATHS = ["/api/v1/auth/"]
-SCOPE_RESOLVER = "core.scoping.default_scope_resolver"
-PERMISSION_RESOLVER = "core.permissions.default_permission_resolver"
+# Responses of these paths carry secrets (MFA keys, recovery codes), so they are never stored.
+IDEMPOTENCY_EXEMPT_PATHS = ["/api/v1/auth/", "/api/v1/me/mfa/", "/api/v1/me/password"]
+SCOPE_RESOLVER = "modules.identity.access.scope_for_user"
+PERMISSION_RESOLVER = "modules.identity.access.user_has_perm"
 
 AUDIT_MASKED_FIELDS = {
     "password",
@@ -200,6 +202,38 @@ LOGGING = {
         "django.db.backends": {"level": "WARNING"},
     },
 }
+
+FIELD_ENCRYPTION_KEY = env("FIELD_ENCRYPTION_KEY", "")
+
+# Authentication policy (Phase 1, FR-2.x)
+LOGIN_MAX_FAILURES_PER_ACCOUNT = 5
+LOGIN_MAX_FAILURES_PER_IP = 20
+LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60
+LOGIN_LOCKOUT_SECONDS = 15 * 60
+SESSION_IDLE_TIMEOUT_SECONDS = env_int("SESSION_IDLE_TIMEOUT_SECONDS", 30 * 60)
+PASSWORD_RESET_TIMEOUT = 30 * 60
+MFA_ISSUER = env("MFA_ISSUER", "Mahal Manager")
+FRONTEND_BASE_URL = env("FRONTEND_BASE_URL", "http://localhost:5173")
+
+# Email (Django 6.1 MAILERS). Console output by default; set MAIL_BACKEND=smtp in production.
+_MAIL_BACKEND = env("MAIL_BACKEND", "console")
+if _MAIL_BACKEND == "smtp":
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": env("MAIL_HOST", required=True),
+                "port": env_int("MAIL_PORT", 587),
+                "username": env("MAIL_USERNAME", ""),
+                "password": env("MAIL_PASSWORD", ""),
+                "use_tls": env_bool("MAIL_USE_TLS", True),
+                "timeout": 15,
+            },
+        }
+    }
+else:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Mahal Manager <no-reply@localhost>")
 
 SENTRY_DSN = env("SENTRY_DSN", "")
 APP_VERSION = env("APP_VERSION", "0.1.0")
