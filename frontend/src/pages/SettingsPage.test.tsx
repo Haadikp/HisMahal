@@ -91,11 +91,12 @@ describe('SettingsPage', () => {
             }
           : { status: 204 };
       }
+      if (url.includes('/financial-years')) return { status: 200, body: [] };
       if (url.includes('/period-locks')) return { status: 200, body: [lock] };
       if (url.includes('/sub-committees')) return { status: 200, body: page([]) };
       return { status: 200, body: profile };
     });
-    await renderApp('/settings');
+    await renderApp('/settings/years');
     await user.click(await screen.findByRole('tab', { name: 'Period locks' }));
     await user.click(await screen.findByRole('button', { name: /Unlock MSJ/ }));
     const dialog = await screen.findByRole('dialog');

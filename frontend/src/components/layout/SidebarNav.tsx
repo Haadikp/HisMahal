@@ -5,11 +5,11 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MenuItem } from '../../lib/menu';
+import { labelOf, type MenuNode } from '../../lib/menu';
 
-function isActive(item: MenuItem, pathname: string): boolean {
-  if (item.path) return item.path === '/' ? pathname === '/' : pathname.startsWith(item.path);
-  return (item.children ?? []).some((child) => isActive(child, pathname));
+function isActive(item: MenuNode, pathname: string): boolean {
+  if (item.route) return item.route === '/' ? pathname === '/' : pathname.startsWith(item.route);
+  return item.children.some((child) => isActive(child, pathname));
 }
 
 const linkClass =
@@ -20,19 +20,17 @@ function Group({
   pathname,
   onNavigate,
 }: {
-  item: MenuItem;
+  item: MenuNode;
   pathname: string;
   onNavigate?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
+  const label = labelOf(item, i18n.language);
   const [open, setOpen] = useState(isActive(item, pathname));
   return (
     <Collapsible.Root open={open} onOpenChange={setOpen}>
-      <Collapsible.Trigger
-        className={clsx(linkClass, 'w-full justify-between')}
-        aria-label={t(item.labelKey)}
-      >
-        <span>{t(item.labelKey)}</span>
+      <Collapsible.Trigger className={clsx(linkClass, 'w-full justify-between')} aria-label={label}>
+        <span>{label}</span>
         <ChevronDown
           aria-hidden="true"
           className={clsx('size-4 transition-transform', open && 'rotate-180')}
@@ -40,8 +38,8 @@ function Group({
       </Collapsible.Trigger>
       <Collapsible.Content>
         <ul className="mt-1 ml-3 space-y-1 border-l border-brand-700 pl-2">
-          {item.children?.map((child) => (
-            <li key={child.id}>
+          {item.children.map((child) => (
+            <li key={child.code}>
               <NavLink item={child} pathname={pathname} onNavigate={onNavigate} />
             </li>
           ))}
@@ -56,33 +54,33 @@ function NavLink({
   pathname,
   onNavigate,
 }: {
-  item: MenuItem;
+  item: MenuNode;
   pathname: string;
   onNavigate?: () => void;
 }) {
-  const { t } = useTranslation();
-  const current = item.path === pathname;
+  const { i18n } = useTranslation();
+  const current = item.route === pathname;
   return (
     <Link
-      to={item.path ?? '/'}
+      to={item.route || '/'}
       className={linkClass}
       aria-current={current ? 'page' : undefined}
       onClick={onNavigate}
     >
-      {t(item.labelKey)}
+      {labelOf(item, i18n.language)}
     </Link>
   );
 }
 
-export function SidebarNav({ items, onNavigate }: { items: MenuItem[]; onNavigate?: () => void }) {
+export function SidebarNav({ items, onNavigate }: { items: MenuNode[]; onNavigate?: () => void }) {
   const { t } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav aria-label={t('nav.main')} className="p-3">
       <ul className="space-y-1">
         {items.map((item) => (
-          <li key={item.id}>
-            {item.children ? (
+          <li key={item.code}>
+            {!item.route ? (
               <Group item={item} pathname={pathname} onNavigate={onNavigate} />
             ) : (
               <NavLink item={item} pathname={pathname} onNavigate={onNavigate} />

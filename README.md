@@ -4,8 +4,9 @@ A web-based management system for a Muslim mahal (mosque community): families an
 sub-committees, accounts, contributions, certificates, burial records and reports.
 Internal, login-only tool. Built as a modular monolith.
 
-> Status: **M0 Platform foundation** complete. Feature modules are added in the order set in
-> the approved plan (M1 Organisation core, M2 Identity and access, M3 Masters, ...).
+> Status: **M0 Platform**, **M1 Organisation core** and **M2 Identity and access** built and
+> tested on branch `build/priority-modules`. Next: M3 Masters, M4 Families, M7 Accounts, M10
+> Reports, M14 Operations. Module notes are in `docs/`.
 
 ## Stack
 
@@ -47,6 +48,7 @@ cp ../.env.example .env        # set DJANGO_SECRET_KEY, POSTGRES_PASSWORD, POSTG
                                # REDIS_URL=redis://localhost:6379/0, FILE_STORAGE_ROOT=./var/files
 uv sync
 uv run python manage.py migrate
+uv run python manage.py createsuperuser   # the first Super Admin; sign in at the web app
 uv run python manage.py runserver      # http://localhost:8000/healthz
 
 # 3. Frontend (second terminal)
@@ -62,6 +64,7 @@ On Windows, run the same commands in PowerShell; use `copy` instead of `cp`.
 ```bash
 cp .env.example .env           # fill in DJANGO_SECRET_KEY and POSTGRES_PASSWORD
 docker compose up --build -d
+docker compose exec app python manage.py createsuperuser   # first Super Admin
 # open http://localhost:8080 ; health: http://localhost:8080/healthz and /readyz
 ```
 

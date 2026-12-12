@@ -150,6 +150,7 @@ def test_create_and_update_user(root, scs):
     assert [s["code"] for s in body["sub_committees"]] == ["MSJ"]
     audit = AuditEvent.objects.filter(table="users", action="create").last()
     assert audit is not None
+    assert audit.new_values is not None
     assert audit.new_values["role_id"]
     # No password (plain or hashed) ever reaches the audit log.
     all_audit = str(list(AuditEvent.objects.values_list("old_values", "new_values")))

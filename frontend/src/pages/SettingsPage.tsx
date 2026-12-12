@@ -10,6 +10,7 @@ import { FormError, SelectField, TextField } from '../components/ui/Field';
 import { FormDialog } from '../components/ui/FormDialog';
 import { useToast } from '../components/ui/Toast';
 import { ApiError, apiRequest } from '../lib/api';
+import { useCan, useMe } from '../lib/auth';
 import { formatDate, formatMonth } from '../lib/format';
 import type {
   FinancialYear,
@@ -63,6 +64,7 @@ function ProfileTab() {
 function ProfileForm({ initial }: { initial: MahalProfile }) {
   const { t } = useTranslation();
   const notify = useToast();
+  const canEdit = useCan()('settings', 'edit');
   const [form, setForm] = useState<MahalProfile>(initial);
   const save = useApiMutation<MahalProfile, MahalProfile>('PATCH', '/settings/mahal', [
     ['mahal-profile'],
@@ -155,11 +157,13 @@ function ProfileForm({ initial }: { initial: MahalProfile }) {
               </option>
             ))}
           </SelectField>
-          <div className="flex items-end sm:col-span-2">
-            <Button type="submit" loading={save.isPending} loadingLabel={t('actions.saving')}>
-              {t('actions.save')}
-            </Button>
-          </div>
+          {canEdit && (
+            <div className="flex items-end sm:col-span-2">
+              <Button type="submit" loading={save.isPending} loadingLabel={t('actions.saving')}>
+                {t('actions.save')}
+              </Button>
+            </div>
+          )}
         </form>
       }
     </>
@@ -171,6 +175,8 @@ function ProfileForm({ initial }: { initial: MahalProfile }) {
 function YearsTab() {
   const { t } = useTranslation();
   const notify = useToast();
+  const can = useCan();
+  const isSuperuser = Boolean(useMe().data?.is_superuser);
   const query = useQuery({
     queryKey: ['financial-years'],
     queryFn: () => apiRequest<FinancialYear[]>('/financial-years'),
@@ -197,16 +203,18 @@ function YearsTab() {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
-        <Button
-          onClick={() => {
-            create.reset();
-            setOpen(true);
-          }}
-        >
-          {t('settings.years.add')}
-        </Button>
-      </div>
+      {can('financial_years', 'add') && (
+        <div className="mb-4 flex justify-end">
+          <Button
+            onClick={() => {
+              create.reset();
+              setOpen(true);
+            }}
+          >
+            {t('settings.years.add')}
+          </Button>
+        </div>
+      )}
       <QueryStates query={query}>
         {(years: FinancialYear[]) =>
           years.length === 0 ? (
@@ -235,7 +243,7 @@ function YearsTab() {
                   </div>
                   {!fy.is_closed && (
                     <div className="flex gap-2">
-                      {!fy.is_current && (
+                      {!fy.is_current && can('financial_years', 'edit') && (
                         <Button
                           aria-label={`${t('actions.setCurrent')} ${fy.label}`}
                           variant="secondary"
@@ -250,7 +258,7 @@ function YearsTab() {
                           {t('actions.setCurrent')}
                         </Button>
                       )}
-                      {!fy.is_current && (
+                      {!fy.is_current && isSuperuser && (
                         <Button
                           aria-label={`${t('actions.closeYear')} ${fy.label}`}
                           variant="ghost"
@@ -331,6 +339,8 @@ function YearsTab() {
 function LocksTab() {
   const { t } = useTranslation();
   const notify = useToast();
+  const canLock = useCan()('financial_years', 'approve');
+  const isSuperuser = Boolean(useMe().data?.is_superuser);
   const locks = useQuery({
     queryKey: ['period-locks'],
     queryFn: () => apiRequest<PeriodLock[]>('/period-locks'),
@@ -358,41 +368,43 @@ function LocksTab() {
 
   return (
     <div>
-      <form
-        noValidate
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end"
-        onSubmit={(e) => {
-          e.preventDefault();
-          lock.reset();
-          setConfirmLock(true);
-        }}
-      >
-        <SelectField
-          label={t('settings.locks.subCommittee')}
-          required
-          value={scId}
-          error={lock.fieldErrors.sub_committee_id}
-          onChange={(e) => setScId(e.target.value)}
+      {canLock && (
+        <form
+          noValidate
+          className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            lock.reset();
+            setConfirmLock(true);
+          }}
         >
-          <option value="">—</option>
-          {committees.data?.items.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} ({c.code})
-            </option>
-          ))}
-        </SelectField>
-        <TextField
-          label={t('settings.locks.month')}
-          type="month"
-          required
-          value={month}
-          error={lock.fieldErrors.month}
-          onChange={(e) => setMonth(e.target.value)}
-        />
-        <Button type="submit" disabled={!scId || !month}>
-          {t('actions.lock')}
-        </Button>
-      </form>
+          <SelectField
+            label={t('settings.locks.subCommittee')}
+            required
+            value={scId}
+            error={lock.fieldErrors.sub_committee_id}
+            onChange={(e) => setScId(e.target.value)}
+          >
+            <option value="">—</option>
+            {committees.data?.items.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.code})
+              </option>
+            ))}
+          </SelectField>
+          <TextField
+            label={t('settings.locks.month')}
+            type="month"
+            required
+            value={month}
+            error={lock.fieldErrors.month}
+            onChange={(e) => setMonth(e.target.value)}
+          />
+          <Button type="submit" disabled={!scId || !month}>
+            {t('actions.lock')}
+          </Button>
+        </form>
+      )}
       <QueryStates query={locks}>
         {(rows: PeriodLock[]) =>
           rows.length === 0 ? (
@@ -410,17 +422,19 @@ function LocksTab() {
                       {l.reason && ` · ${l.reason}`}
                     </p>
                   </div>
-                  <Button
-                    aria-label={`${t('actions.unlock')} ${l.sub_committee_code} ${formatMonth(l.month)}`}
-                    variant="secondary"
-                    onClick={() => {
-                      setReason('');
-                      unlock.reset();
-                      setToUnlock(l);
-                    }}
-                  >
-                    {t('actions.unlock')}
-                  </Button>
+                  {isSuperuser && (
+                    <Button
+                      aria-label={`${t('actions.unlock')} ${l.sub_committee_code} ${formatMonth(l.month)}`}
+                      variant="secondary"
+                      onClick={() => {
+                        setReason('');
+                        unlock.reset();
+                        setToUnlock(l);
+                      }}
+                    >
+                      {t('actions.unlock')}
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -494,6 +508,7 @@ function LocksTab() {
 function NumberingTab() {
   const { t } = useTranslation();
   const notify = useToast();
+  const canEdit = useCan()('settings', 'edit');
   const query = useQuery({
     queryKey: ['numbering'],
     queryFn: () => apiRequest<NumberingFormat[]>('/numbering-formats'),
@@ -522,17 +537,19 @@ function NumberingTab() {
                     <code>{r.pattern}</code> → {r.example}
                   </p>
                 </div>
-                <Button
-                  aria-label={`${t('actions.edit')} ${t(`settings.numbering.types.${r.doc_type}`)}`}
-                  variant="secondary"
-                  onClick={() => {
-                    save.reset();
-                    setPattern(r.pattern);
-                    setEditing(r);
-                  }}
-                >
-                  {t('actions.edit')}
-                </Button>
+                {canEdit && (
+                  <Button
+                    aria-label={`${t('actions.edit')} ${t(`settings.numbering.types.${r.doc_type}`)}`}
+                    variant="secondary"
+                    onClick={() => {
+                      save.reset();
+                      setPattern(r.pattern);
+                      setEditing(r);
+                    }}
+                  >
+                    {t('actions.edit')}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
@@ -573,22 +590,21 @@ function NumberingTab() {
 
 // ------------------------------------------------------------------ page
 
-export function SettingsPage() {
-  const { t } = useTranslation();
-  const tabs = [
-    { id: 'profile', label: t('settings.tabs.profile'), body: <ProfileTab /> },
-    { id: 'years', label: t('settings.tabs.years'), body: <YearsTab /> },
-    { id: 'locks', label: t('settings.tabs.locks'), body: <LocksTab /> },
-    { id: 'numbering', label: t('settings.tabs.numbering'), body: <NumberingTab /> },
-  ];
+function TabbedPage({
+  title,
+  tabs,
+}: {
+  title: string;
+  tabs: { id: string; label: string; body: React.ReactNode }[];
+}) {
   return (
     <section aria-labelledby="page-title">
       <h1 id="page-title" className="mb-4 text-2xl font-semibold">
-        {t('settings.title')}
+        {title}
       </h1>
-      <Tabs.Root defaultValue="profile">
+      <Tabs.Root defaultValue={tabs[0]?.id}>
         <Tabs.List
-          aria-label={t('settings.title')}
+          aria-label={title}
           className="mb-4 flex flex-wrap gap-1 border-b border-slate-200"
         >
           {tabs.map((tab) => (
@@ -608,5 +624,33 @@ export function SettingsPage() {
         ))}
       </Tabs.Root>
     </section>
+  );
+}
+
+/** Setting > Mahal profile: the mahal's details and document numbering. */
+export function SettingsPage() {
+  const { t } = useTranslation();
+  return (
+    <TabbedPage
+      title={t('settings.title')}
+      tabs={[
+        { id: 'profile', label: t('settings.tabs.profile'), body: <ProfileTab /> },
+        { id: 'numbering', label: t('settings.tabs.numbering'), body: <NumberingTab /> },
+      ]}
+    />
+  );
+}
+
+/** Setting > Financial years: years and month locks (Treasurers may view these). */
+export function YearsPage() {
+  const { t } = useTranslation();
+  return (
+    <TabbedPage
+      title={t('settings.yearsTitle')}
+      tabs={[
+        { id: 'years', label: t('settings.tabs.years'), body: <YearsTab /> },
+        { id: 'locks', label: t('settings.tabs.locks'), body: <LocksTab /> },
+      ]}
+    />
   );
 }

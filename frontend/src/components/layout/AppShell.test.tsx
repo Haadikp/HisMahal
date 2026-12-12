@@ -1,16 +1,19 @@
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { buildRouter } from '../../router';
+import { mockApi, renderApp } from '../../test/utils';
+
+beforeEach(() => {
+  mockApi();
+});
+afterEach(() => vi.unstubAllGlobals());
 
 async function renderAt(path: string) {
-  const router = buildRouter(createMemoryHistory({ initialEntries: [path] }));
-  const utils = render(<RouterProvider router={router} />);
-  await screen.findByRole('main');
-  return { ...utils, router };
+  const utils = await renderApp(path);
+  await screen.findAllByRole('link', { name: 'Dashboard' });
+  return utils;
 }
 
 describe('AppShell', () => {

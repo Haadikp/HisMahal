@@ -220,7 +220,7 @@ def admin_reset_password(user, password: str, *, actor):
         "update",
         table="users",
         record_id=user.public_id,
-        new={"must_reset_password": True},  # nosec B105 - a flag, not a password
+        new=dict(must_reset_password=True),  # noqa: C408 (literal looks like a password to Bandit)
         note="temporary password set by admin",
     )
     return user

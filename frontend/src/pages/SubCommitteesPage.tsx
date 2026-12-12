@@ -11,6 +11,7 @@ import { FormDialog } from '../components/ui/FormDialog';
 import { Pagination } from '../components/ui/Pagination';
 import { useToast } from '../components/ui/Toast';
 import { apiRequest } from '../lib/api';
+import { useCan } from '../lib/auth';
 import type { Page, SubCommittee, SubCommitteeKind } from '../lib/types';
 import { useApiMutation } from '../lib/useApiMutation';
 
@@ -30,6 +31,7 @@ const EMPTY: FormState = { name: '', name_ml: '', kind: 'masjid', code: '', is_a
 export function SubCommitteesPage() {
   const { t } = useTranslation();
   const notify = useToast();
+  const can = useCan();
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
@@ -99,10 +101,12 @@ export function SubCommitteesPage() {
         <h1 id="page-title" className="text-2xl font-semibold">
           {t('subCommittees.title')}
         </h1>
-        <Button onClick={openCreate}>
-          <Plus className="size-4" aria-hidden="true" />
-          {t('subCommittees.add')}
-        </Button>
+        {can('sub_committees', 'add') && (
+          <Button onClick={openCreate}>
+            <Plus className="size-4" aria-hidden="true" />
+            {t('subCommittees.add')}
+          </Button>
+        )}
       </div>
 
       <form
@@ -163,7 +167,11 @@ export function SubCommitteesPage() {
       ) : list.data.total === 0 ? (
         <EmptyState
           description={t('subCommittees.empty')}
-          action={<Button onClick={openCreate}>{t('subCommittees.add')}</Button>}
+          action={
+            can('sub_committees', 'add') ? (
+              <Button onClick={openCreate}>{t('subCommittees.add')}</Button>
+            ) : undefined
+          }
         />
       ) : (
         <>
@@ -217,35 +225,41 @@ export function SubCommitteesPage() {
                     <td className="mt-2 block md:mt-0 md:table-cell md:px-4 md:py-3 md:text-right">
                       <div className="flex flex-wrap gap-2 md:justify-end">
                         {sc.is_deleted ? (
-                          <Button
-                            aria-label={`${t('actions.restore')} ${sc.name}`}
-                            variant="secondary"
-                            loading={restore.isPending && restore.variables === sc.id}
-                            onClick={() =>
-                              restore.mutate(sc.id, {
-                                onSuccess: () => notify(t('subCommittees.restored')),
-                              })
-                            }
-                          >
-                            {t('actions.restore')}
-                          </Button>
+                          can('sub_committees', 'delete') && (
+                            <Button
+                              aria-label={`${t('actions.restore')} ${sc.name}`}
+                              variant="secondary"
+                              loading={restore.isPending && restore.variables === sc.id}
+                              onClick={() =>
+                                restore.mutate(sc.id, {
+                                  onSuccess: () => notify(t('subCommittees.restored')),
+                                })
+                              }
+                            >
+                              {t('actions.restore')}
+                            </Button>
+                          )
                         ) : (
                           <>
-                            <Button
-                              aria-label={`${t('actions.edit')} ${sc.name}`}
-                              variant="secondary"
-                              onClick={() => openEdit(sc)}
-                            >
-                              {t('actions.edit')}
-                            </Button>
-                            <Button
-                              aria-label={`${t('actions.delete')} ${sc.name}`}
-                              variant="ghost"
-                              className="text-red-700"
-                              onClick={() => setToDelete(sc)}
-                            >
-                              {t('actions.delete')}
-                            </Button>
+                            {can('sub_committees', 'edit') && (
+                              <Button
+                                aria-label={`${t('actions.edit')} ${sc.name}`}
+                                variant="secondary"
+                                onClick={() => openEdit(sc)}
+                              >
+                                {t('actions.edit')}
+                              </Button>
+                            )}
+                            {can('sub_committees', 'delete') && (
+                              <Button
+                                aria-label={`${t('actions.delete')} ${sc.name}`}
+                                variant="ghost"
+                                className="text-red-700"
+                                onClick={() => setToDelete(sc)}
+                              >
+                                {t('actions.delete')}
+                              </Button>
+                            )}
                           </>
                         )}
                       </div>

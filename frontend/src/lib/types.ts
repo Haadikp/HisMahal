@@ -56,3 +56,95 @@ export interface NumberingFormat {
   pattern: string;
   example: string;
 }
+
+export type Action = 'view' | 'add' | 'edit' | 'delete' | 'export' | 'approve';
+export const ACTIONS: Action[] = ['view', 'add', 'edit', 'delete', 'export', 'approve'];
+
+export interface Ref {
+  id: string;
+  name: string;
+  code: string;
+}
+
+export interface Me {
+  id: string;
+  username: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  language: 'en' | 'ml';
+  is_superuser: boolean;
+  role: Ref | null;
+  must_reset_password: boolean;
+  mfa_enabled: boolean;
+  mfa_required: boolean;
+  mfa_setup_pending: boolean;
+  permissions: Record<string, Action[]>;
+  field_groups: string[];
+  version: number;
+}
+
+export type LoginStep = 'ok' | 'mfa_required' | 'mfa_setup_required' | 'password_change_required';
+
+export interface MfaSetup {
+  secret: string;
+  otpauth_uri: string;
+  qr_svg: string;
+}
+
+export interface UserSessionRow {
+  id: number;
+  ip: string | null;
+  user_agent: string;
+  created_at: string;
+  last_seen_at: string;
+  current: boolean;
+}
+
+export interface UserRow {
+  id: string;
+  username: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  language: 'en' | 'ml';
+  role: Ref | null;
+  sub_committees: Ref[];
+  is_active: boolean;
+  is_superuser: boolean;
+  must_reset_password: boolean;
+  mfa_enabled: boolean;
+  last_login: string | null;
+  version: number;
+}
+
+export interface Role {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  is_system: boolean;
+  all_subcommittees: boolean;
+  mfa_required: boolean;
+  field_groups: string[];
+  user_count: number;
+  version: number;
+}
+
+export interface RoleDetail extends Role {
+  permissions: Record<string, Action[]>;
+}
+
+export interface MenuRow {
+  id: string;
+  code: string;
+  parent_id: string | null;
+  label_en: string;
+  label_ml: string;
+  route: string;
+  icon: string;
+  order: number;
+  is_active: boolean;
+  is_system: boolean;
+  version: number;
+}
