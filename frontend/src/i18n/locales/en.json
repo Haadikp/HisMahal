@@ -1,0 +1,50 @@
+{
+  "app": { "name": "Mahal Manager", "skipToContent": "Skip to main content" },
+  "nav": {
+    "main": "Main navigation",
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "masters": "Masters",
+    "designations": "Designations",
+    "areas": "Area",
+    "memberSearch": "Member Search",
+    "banks": "Bank",
+    "education": "Education",
+    "mahal": "Mahal",
+    "addFamily": "Add Family",
+    "viewFamily": "View Family",
+    "subCommittees": "Sub Committee",
+    "accounts": "Accounts",
+    "accountHeads": "Account Head",
+    "income": "Income",
+    "expense": "Expense",
+    "reports": "Reports",
+    "profile": "Profile",
+    "settings": "Setting",
+    "userManagement": "User Management",
+    "menus": "Main Menu and Sub Menu",
+    "roles": "User Role",
+    "users": "Add Users",
+    "logout": "Logout"
+  },
+  "shell": {
+    "toggleMenu": "Toggle menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "userMenu": "Account menu",
+    "breadcrumb": "Breadcrumb",
+    "language": "Language",
+    "offline": "You are offline. Changes cannot be saved until the connection is back."
+  },
+  "states": {
+    "loading": "Loading…",
+    "emptyTitle": "Nothing here yet",
+    "errorTitle": "Something went wrong",
+    "retry": "Try again",
+    "comingSoon": "This page arrives in module {{module}}.",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you asked for does not exist or you do not have access to it.",
+    "goHome": "Go to dashboard"
+  },
+  "actions": { "saving": "Saving…", "cancel": "Cancel", "confirm": "Confirm" }
+}

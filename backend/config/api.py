@@ -1,0 +1,28 @@
+"""The versioned JSON API at /api/v1. Feature modules register their routers here."""
+
+from django.contrib.admin.views.decorators import staff_member_required
+from django.http import HttpRequest
+from django.middleware.csrf import get_token
+from ninja import NinjaAPI, Schema
+from ninja.security import django_auth
+
+from core.errors import install_error_handlers
+
+api = NinjaAPI(
+    title="Mahal Manager API",
+    version="1",
+    urls_namespace="api-v1",
+    auth=django_auth,  # session cookie + CSRF on every endpoint unless it opts out
+    docs_decorator=staff_member_required,
+)
+install_error_handlers(api)
+
+
+class CsrfOut(Schema):
+    csrf_token: str
+
+
+@api.get("/csrf", auth=None, response=CsrfOut, tags=["platform"])
+def csrf(request: HttpRequest):
+    """Sets the CSRF cookie and returns the token so the SPA can send it on writes."""
+    return {"csrf_token": get_token(request)}

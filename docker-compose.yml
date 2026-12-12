@@ -1,0 +1,75 @@
+# Local and staging stack: docker compose up --build
+# Production adds compose.prod.yml (HTTPS, restart policies, no exposed DB).
+name: mahal-manager
+
+x-app: &app
+  build: ./backend
+  env_file: .env
+  environment:
+    POSTGRES_HOST: db
+    REDIS_URL: redis://redis:6379/0
+    FILE_STORAGE_ROOT: /var/lib/mahal/files
+  volumes:
+    - files:/var/lib/mahal/files
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mahal}
+      POSTGRES_USER: ${POSTGRES_USER:-mahal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    <<: *app
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+
+  app:
+    <<: *app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--concurrency=2"]
+    healthcheck: { disable: true }
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    healthcheck: { disable: true }
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    volumes:
+      - ./deploy/nginx/common.conf:/etc/nginx/mahal/common.conf:ro
+      - ./deploy/nginx/http.conf:/etc/nginx/conf.d/default.conf:ro
+      - files:/var/lib/mahal/files:ro
+    depends_on:
+      app: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  files:
