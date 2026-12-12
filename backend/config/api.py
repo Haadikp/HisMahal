@@ -26,3 +26,12 @@ class CsrfOut(Schema):
 def csrf(request: HttpRequest):
     """Sets the CSRF cookie and returns the token so the SPA can send it on writes."""
     return {"csrf_token": get_token(request)}
+
+
+def _register_routers() -> None:
+    from modules.organisation.api import router as organisation_router
+
+    api.add_router("/", organisation_router)
+
+
+_register_routers()

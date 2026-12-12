@@ -16,8 +16,10 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "core",
     "modules.identity",
+    "modules.organisation",
 ]
 
 MIDDLEWARE = [
@@ -154,6 +156,7 @@ FILE_X_ACCEL_PREFIX = "/protected-files/"
 IDEMPOTENCY_TTL_HOURS = 24
 IDEMPOTENCY_EXEMPT_PATHS = ["/api/v1/auth/"]
 SCOPE_RESOLVER = "core.scoping.default_scope_resolver"
+PERMISSION_RESOLVER = "core.permissions.default_permission_resolver"
 
 AUDIT_MASKED_FIELDS = {
     "password",

@@ -36,7 +36,9 @@ class Scope:
         return self.all or (sub_committee_id is not None and sub_committee_id in self.ids)
 
     def as_db_setting(self) -> str:
-        return "*" if self.all else ",".join(str(i) for i in sorted(self.ids))
+        if self.all:
+            return "*"
+        return ",".join(str(i) for i in sorted(self.ids)) or "none"
 
 
 _scope: ContextVar[Scope | None] = ContextVar("mm_scope", default=None)
@@ -100,6 +102,11 @@ def resolve_scope(user) -> Scope:
 
 
 def _apply_db_scope(scope: Scope | None) -> None:
+    """Send the scope to PostgreSQL for row-level security.
+
+    Values: "*" (all), "none" (no sub-committee), "1,4" (those ids), or "" when no request is
+    active (migrations, shell, scheduled jobs), which RLS policies treat as a trusted context.
+    """
     if connection.vendor != "postgresql":
         return
     value = scope.as_db_setting() if scope is not None else ""

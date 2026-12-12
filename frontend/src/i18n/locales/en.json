@@ -1,5 +1,8 @@
 {
-  "app": { "name": "Mahal Manager", "skipToContent": "Skip to main content" },
+  "app": {
+    "name": "Mahal Manager",
+    "skipToContent": "Skip to main content"
+  },
   "nav": {
     "main": "Main navigation",
     "home": "Home",
@@ -46,5 +49,122 @@
     "notFoundBody": "The page you asked for does not exist or you do not have access to it.",
     "goHome": "Go to dashboard"
   },
-  "actions": { "saving": "Saving…", "cancel": "Cancel", "confirm": "Confirm" }
+  "actions": {
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "restore": "Restore",
+    "save": "Save",
+    "search": "Search",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "setCurrent": "Make current",
+    "closeYear": "Close year"
+  },
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "active": "Active",
+    "inactive": "Inactive",
+    "deleted": "Deleted",
+    "status": "Status",
+    "actions": "Actions",
+    "all": "All",
+    "showDeleted": "Show deleted",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "results": "{{count}} results",
+    "saved": "Saved.",
+    "required": "Required"
+  },
+  "subCommittees": {
+    "title": "Sub Committees",
+    "name": "Name",
+    "nameMl": "Name in Malayalam",
+    "kind": "Type",
+    "code": "Short code",
+    "codeHint": "2 to 6 letters used in voucher numbers, for example MSJ.",
+    "add": "Add sub-committee",
+    "edit": "Edit sub-committee",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "It will be hidden from lists and new entries. You can restore it later.",
+    "created": "Sub-committee added.",
+    "updated": "Sub-committee updated.",
+    "deleted": "Sub-committee deleted.",
+    "restored": "Sub-committee restored.",
+    "empty": "No sub-committees yet. Add the masjid, madrassa and other committees of the mahal.",
+    "kinds": {
+      "masjid": "Masjid",
+      "madrassa": "Madrassa",
+      "school": "School",
+      "association": "Association",
+      "other": "Other"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "tabs": {
+      "profile": "Mahal profile",
+      "years": "Financial years",
+      "locks": "Period locks",
+      "numbering": "Numbering"
+    },
+    "profile": {
+      "name": "Mahal name",
+      "nameMl": "Mahal name in Malayalam",
+      "registrationNo": "Registration number",
+      "address": "Address",
+      "pin": "PIN code",
+      "phone": "Mobile number",
+      "email": "Email",
+      "fyStartMonth": "Financial year starts in",
+      "logo": "Logo",
+      "uploadLogo": "Upload logo",
+      "logoHint": "PNG, JPG or WebP, up to 5 MB."
+    },
+    "years": {
+      "label": "Year",
+      "start": "Starts",
+      "end": "Ends",
+      "current": "Current",
+      "closed": "Closed",
+      "add": "Add financial year",
+      "startDate": "Start date",
+      "makeCurrent": "Make this the current year",
+      "closeTitle": "Close {{label}}?",
+      "closeBody": "No entries can be added or changed in a closed year. This cannot be undone from the app.",
+      "empty": "No financial years yet. Add the current year to start recording accounts."
+    },
+    "locks": {
+      "subCommittee": "Sub-committee",
+      "month": "Month",
+      "lockedBy": "Locked by",
+      "reason": "Reason",
+      "add": "Lock a month",
+      "lockTitle": "Lock {{month}} for {{code}}?",
+      "lockBody": "Entries dated in this month will be refused. Only a Super Admin can unlock it.",
+      "unlockTitle": "Unlock {{month}} for {{code}}",
+      "unlockReason": "Why is this month being unlocked?",
+      "unlockHint": "At least 10 characters. This is recorded and all admins are alerted.",
+      "empty": "No months are locked."
+    },
+    "numbering": {
+      "docType": "Document",
+      "pattern": "Pattern",
+      "example": "Example",
+      "hint": "Tokens: {SC} sub-committee code, {FY} financial year, {TYPE} document type, {SEQ:4} running number with 4 digits.",
+      "types": {
+        "income": "Income voucher",
+        "expense": "Expense voucher",
+        "receipt": "Contribution receipt",
+        "certificate": "Certificate",
+        "family": "Family number"
+      }
+    }
+  }
 }
