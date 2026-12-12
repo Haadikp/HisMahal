@@ -103,7 +103,10 @@ jobs:
           sed -i "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(python3 -c 'import secrets;print(secrets.token_urlsafe(64))')/" .env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/" .env
           sed -i "s/^POSTGRES_ADMIN_PASSWORD=.*/POSTGRES_ADMIN_PASSWORD=ci-only-admin-password/" .env
-          docker compose up --build -d --wait
+          docker compose up --build -d
+          # The one-shot migrate container must finish with exit code 0.
+          test "$(docker compose wait migrate)" = "0"
+          for i in $(seq 1 40); do curl -fsS http://localhost:8080/readyz && break; sleep 3; done
           curl -fsS http://localhost:8080/healthz
           curl -fsS http://localhost:8080/readyz
           curl -fsS -o /dev/null http://localhost:8080/
