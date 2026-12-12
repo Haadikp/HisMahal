@@ -104,8 +104,7 @@ jobs:
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/" .env
           sed -i "s/^POSTGRES_ADMIN_PASSWORD=.*/POSTGRES_ADMIN_PASSWORD=ci-only-admin-password/" .env
           docker compose up --build -d
-          # The one-shot migrate container must finish with exit code 0.
-          test "$(docker compose wait migrate)" = "0"
+          # app starts only after the one-shot migrate container exits with code 0.
           for i in $(seq 1 40); do curl -fsS http://localhost:8080/readyz && break; sleep 3; done
           curl -fsS http://localhost:8080/healthz
           curl -fsS http://localhost:8080/readyz
