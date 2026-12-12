@@ -23,6 +23,12 @@ request: `*` (all), `none`, or a list of ids. An empty value means no web reques
 (migrations, shell, scheduled jobs) and is treated as trusted. Tests prove that even an
 unscoped ORM query cannot read or write another sub-committee's rows during a request.
 
+PostgreSQL does not apply RLS to superusers or roles with BYPASSRLS. The app therefore
+connects as an ordinary role that owns the database (Docker creates it with
+`deploy/postgres/initdb/10-app-role.sh`), and system check `mm.E001` (`manage.py check
+--database default`) stops the migrate container and CI if the role could bypass RLS. For a
+setup without Docker, create the role yourself with `NOSUPERUSER NOBYPASSRLS`.
+
 ## Permissions used (menu code, action)
 
 `settings` view/edit, `sub_committees` view/add/edit/delete, `financial_years`

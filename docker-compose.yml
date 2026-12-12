@@ -19,14 +19,18 @@ services:
   db:
     image: postgres:18-alpine
     environment:
+      # Database superuser: only for maintenance. The app uses APP_DB_USER (see initdb script).
       POSTGRES_DB: ${POSTGRES_DB:-mahal}
-      POSTGRES_USER: ${POSTGRES_USER:-mahal}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD in .env}
+      APP_DB_USER: ${POSTGRES_USER:-mahal}
+      APP_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
     volumes:
       - pgdata:/var/lib/postgresql
+      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
 
@@ -40,7 +44,8 @@ services:
 
   migrate:
     <<: *app
-    command: ["python", "manage.py", "migrate", "--noinput"]
+    # Refuses to start if the database role could bypass row-level security.
+    command: ["sh", "-c", "python manage.py check --database default --fail-level ERROR && python manage.py migrate --noinput"]
     restart: "no"
 
   app:

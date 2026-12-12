@@ -62,7 +62,7 @@ On Windows, run the same commands in PowerShell; use `copy` instead of `cp`.
 ## Run with Docker
 
 ```bash
-cp .env.example .env           # fill in DJANGO_SECRET_KEY and POSTGRES_PASSWORD
+cp .env.example .env           # fill in DJANGO_SECRET_KEY, POSTGRES_PASSWORD, POSTGRES_ADMIN_PASSWORD
 docker compose up --build -d
 docker compose exec app python manage.py createsuperuser   # first Super Admin
 # open http://localhost:8080 ; health: http://localhost:8080/healthz and /readyz

@@ -22,12 +22,11 @@ jobs:
       postgres:
         image: postgres:18-alpine
         env:
-          POSTGRES_DB: mahal
-          POSTGRES_USER: mahal
-          POSTGRES_PASSWORD: mahal
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U mahal" --health-interval 5s --health-retries 10
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
     env:
       POSTGRES_HOST: localhost
       POSTGRES_PASSWORD: mahal
@@ -38,6 +37,15 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen
+      - name: Create the app database role (not superuser, so row-level security applies)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE mahal LOGIN CREATEDB NOSUPERUSER NOBYPASSRLS PASSWORD 'mahal'" \
+            -c "CREATE DATABASE mahal OWNER mahal"
+      - name: Database role cannot bypass row-level security
+        run: uv run python manage.py check --database default --fail-level ERROR --settings=config.settings.test
       - name: Lint and format
         run: |
           uv run ruff check .
@@ -94,6 +102,7 @@ jobs:
           cp .env.example .env
           sed -i "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(python3 -c 'import secrets;print(secrets.token_urlsafe(64))')/" .env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/" .env
+          sed -i "s/^POSTGRES_ADMIN_PASSWORD=.*/POSTGRES_ADMIN_PASSWORD=ci-only-admin-password/" .env
           docker compose up --build -d --wait
           curl -fsS http://localhost:8080/healthz
           curl -fsS http://localhost:8080/readyz
