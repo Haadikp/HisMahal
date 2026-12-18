@@ -318,3 +318,53 @@ export interface DataRequest {
   decided_at: string | null;
   decision_note: string;
 }
+
+export type Kind = 'income' | 'expense';
+export type VoucherMode = 'cash' | 'bank' | 'upi' | 'cheque';
+
+export interface AccountHead {
+  id: string;
+  parent_id: string | null;
+  sub_committee: { id: string; name: string; code: string } | null;
+  code: string;
+  name: string;
+  name_ml: string;
+  kind: Kind;
+  level: number;
+  is_active: boolean;
+  is_deleted: boolean;
+  version: number;
+}
+
+export interface Voucher {
+  id: string;
+  voucher_type: Kind;
+  voucher_no: string;
+  voucher_date: string;
+  sub_committee: { id: string; name: string; code: string };
+  financial_year: string;
+  head: { id: string; name: string };
+  head_code: string;
+  amount: string;
+  amount_in_words: string;
+  mode: VoucherMode;
+  bank_account: { id: string; bank_name: string; masked_number: string } | null;
+  reference_no: string;
+  party_name: string;
+  narration: string;
+  status: 'posted' | 'cancelled';
+  cancelled_reason: string;
+  cancelled_at: string | null;
+  created_by: string;
+  created_at: string;
+  version: number;
+  attachments: { id: string; original_name: string; content_type: string; size: number }[];
+}
+
+export interface OpeningRow {
+  sub_committee: { id: string; name: string; code: string };
+  kind: 'cash' | 'bank';
+  label: string;
+  amount: string;
+  opening_date: string | null;
+}

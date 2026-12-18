@@ -110,3 +110,38 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
   return data as T;
 }
+
+/** Upload one file as multipart/form-data (field "file"). */
+export async function uploadFile<T>(path: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append('file', file);
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Idempotency-Key': newIdempotencyKey(),
+  };
+  const token = readCookie('mm_csrftoken');
+  if (token) headers['X-CSRFToken'] = token;
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers,
+      credentials: 'same-origin',
+      body: form,
+    });
+  } catch {
+    throw new ApiError(0, {
+      code: 'network_error',
+      message: 'Could not reach the server. Please try again.',
+    });
+  }
+  const text = await response.text();
+  const data = text ? (JSON.parse(text) as unknown) : undefined;
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      (data as { error?: Partial<ApiErrorBody> } | undefined)?.error ?? {},
+    );
+  }
+  return data as T;
+}

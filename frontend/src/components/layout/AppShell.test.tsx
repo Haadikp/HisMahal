@@ -18,6 +18,7 @@ async function renderAt(path: string) {
 
 describe('AppShell', () => {
   it('shows the main navigation and breadcrumb', async () => {
+    mockApi(() => ({ status: 200, body: { items: [], page: 1, page_size: 25, total: 0 } }));
     await renderAt('/accounts/income');
     const nav = screen.getAllByRole('navigation', { name: 'Main navigation' })[0];
     expect(within(nav).getByRole('link', { name: 'Income' })).toHaveAttribute(
