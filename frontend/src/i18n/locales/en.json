@@ -641,5 +641,52 @@
     "confirmCancel": "Cancel this voucher",
     "cancelReason": "Reason for cancelling",
     "cancelHint": "The voucher keeps its number and is shown struck through. A reversing entry is posted."
+  },
+  "reports": {
+    "title": "Reports",
+    "filters": "Report filters",
+    "report": "Report",
+    "show": "Show report",
+    "from": "From",
+    "to": "To",
+    "periodHint": "Leave empty for the current financial year.",
+    "asOn": "As on",
+    "asOnHint": "Leave empty for today.",
+    "subCommittee": "Sub-committee",
+    "allSc": "All my sub-committees",
+    "choose": "Choose…",
+    "bankAccount": "Bank account",
+    "head": "Account head",
+    "area": "Area",
+    "allAreas": "All areas",
+    "status": "Status",
+    "anyStatus": "Any status",
+    "statuses": {
+      "active": "Active",
+      "migrated": "Moved away",
+      "dissolved": "Dissolved",
+      "deceased": "Deceased"
+    },
+    "names": {
+      "income-expenditure": "Income and expenditure statement",
+      "receipts-payments": "Receipts and payments account",
+      "trial-balance": "Trial balance",
+      "cash-book": "Cash book",
+      "bank-book": "Bank book",
+      "head-ledger": "Account head ledger",
+      "committee-statement": "Committee-wise statement",
+      "family-list": "Family list",
+      "member-list": "Member list"
+    },
+    "noRows": "No entries for these filters.",
+    "download": "Download",
+    "csv": "CSV",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "financialYear": "Financial year",
+    "currentYear": "Current year",
+    "noYear": "Add a financial year to see the statement.",
+    "addYear": "Open financial years",
+    "moreReports": "More reports"
   }
 }

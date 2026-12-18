@@ -5,8 +5,22 @@ import { axe } from 'vitest-axe';
 
 import { mockApi, renderApp } from '../../test/utils';
 
+const EMPTY_REPORT = {
+  title: 'Consolidated statement',
+  subtitle: '',
+  columns: [{ key: 'sub_committee', label: 'Sub-committee', type: 'text' }],
+  rows: [],
+  totals: null,
+  notes: [],
+  strong_rows: [],
+};
+
 beforeEach(() => {
-  mockApi();
+  mockApi((url) => {
+    if (url.startsWith('/api/v1/dashboard')) return { status: 200, body: EMPTY_REPORT };
+    if (url.startsWith('/api/v1/financial-years')) return { status: 200, body: [] };
+    return { status: 200, body: {} };
+  });
 });
 afterEach(() => vi.unstubAllGlobals());
 

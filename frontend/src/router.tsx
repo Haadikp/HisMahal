@@ -10,7 +10,7 @@ import {
 import { AppShell } from './components/layout/AppShell';
 import { PAGE_MODULES } from './lib/menu';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages';
-import { ComingSoonPage, DashboardPage, NotFoundPage } from './pages/Pages';
+import { ComingSoonPage, NotFoundPage } from './pages/Pages';
 
 const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password'];
 
@@ -25,7 +25,7 @@ const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFound
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: DashboardPage,
+  component: lazyRouteComponent(() => import('./pages/reports/DashboardPage'), 'DashboardPage'),
 });
 
 const publicRoutes = [
@@ -77,6 +77,7 @@ const BUILT: Record<string, ReturnType<typeof lazyRouteComponent>> = {
     () => import('./pages/accounts/VouchersPage'),
     'ExpensePage',
   ),
+  '/reports': lazyRouteComponent(() => import('./pages/reports/ReportsPage'), 'ReportsPage'),
   '/settings': lazyRouteComponent(() => import('./pages/SettingsPage'), 'SettingsPage'),
   '/settings/years': lazyRouteComponent(() => import('./pages/SettingsPage'), 'YearsPage'),
   '/profile': lazyRouteComponent(() => import('./pages/ProfilePage'), 'ProfilePage'),

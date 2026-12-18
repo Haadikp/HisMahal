@@ -5,18 +5,6 @@ import { EmptyState } from '../components/states/States';
 import { useMyMenu } from '../lib/auth';
 import { labelOf, PAGE_MODULES, trailFor } from '../lib/menu';
 
-export function DashboardPage() {
-  const { t } = useTranslation();
-  return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title" className="mb-4 text-2xl font-semibold">
-        {t('nav.dashboard')}
-      </h1>
-      <EmptyState description={t('states.comingSoon', { module: 'M10' })} />
-    </section>
-  );
-}
-
 /** Placeholder for menu pages whose module is not built yet. */
 export function ComingSoonPage() {
   const { t, i18n } = useTranslation();
