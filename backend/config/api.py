@@ -29,6 +29,7 @@ def csrf(request: HttpRequest):
 
 
 def _register_routers() -> None:
+    from modules.families.api import router as families_router
     from modules.identity.api import router as identity_router
     from modules.masters.api import router as masters_router
     from modules.organisation.api import router as organisation_router
@@ -36,6 +37,7 @@ def _register_routers() -> None:
     api.add_router("/", identity_router)
     api.add_router("/", organisation_router)
     api.add_router("/", masters_router)
+    api.add_router("/", families_router)
 
 
 _register_routers()

@@ -30,7 +30,7 @@ export const PAGE_MODULES: Record<string, string> = {
   '/settings': 'M1',
   '/settings/years': 'M1',
   '/settings/backup': 'M14',
-  '/settings/data-requests': 'M14',
+  '/settings/data-requests': 'M4',
   '/admin/menus': 'M2',
   '/admin/roles': 'M2',
   '/admin/users': 'M2',

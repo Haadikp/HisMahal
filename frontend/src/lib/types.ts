@@ -179,3 +179,142 @@ export interface BankAccount {
   is_deleted: boolean;
   version: number;
 }
+
+export type FamilyStatus = 'active' | 'migrated' | 'dissolved';
+export type MemberStatus = 'active' | 'deceased' | 'migrated';
+export type Gender = 'male' | 'female';
+export type Marital = 'single' | 'married' | 'widowed' | 'divorced';
+export const RELATIONS = [
+  'head',
+  'spouse',
+  'son',
+  'daughter',
+  'father',
+  'mother',
+  'brother',
+  'sister',
+  'grandson',
+  'granddaughter',
+  'grandfather',
+  'grandmother',
+  'son_in_law',
+  'daughter_in_law',
+  'other',
+] as const;
+export type Relation = (typeof RELATIONS)[number];
+export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
+
+export interface EducationRef {
+  spec_id: string;
+  spec: string;
+  category_id: string;
+  category: string;
+  level_id: string;
+  level: string;
+}
+
+export interface Member {
+  id: string;
+  family_id: string;
+  name: string;
+  relation: Relation;
+  gender: Gender;
+  dob: string | null;
+  age: number | null;
+  marital_status: Marital;
+  phone: string;
+  email: string;
+  education: EducationRef | null;
+  occupation: string;
+  blood_group: string;
+  status: MemberStatus;
+  status_date: string | null;
+  migrated_to: string;
+  is_head: boolean;
+  is_anonymised: boolean;
+  is_deleted: boolean;
+  version: number;
+}
+
+export interface FamilyListItem {
+  id: string;
+  family_no: string;
+  house_name: string;
+  house_no: string;
+  area: { id: string; name: string };
+  ward_no: number | null;
+  head_name: string | null;
+  member_count: number;
+  phone: string;
+  status: FamilyStatus;
+  is_deleted: boolean;
+}
+
+export interface Family extends FamilyListItem {
+  address: string;
+  pin_code: string;
+  landline: string;
+  notes: string;
+  version: number;
+  created_at: string;
+  members: Member[];
+}
+
+export interface DuplicateMatch {
+  id: string;
+  family_no: string;
+  house_name: string;
+  head_name: string | null;
+  reason: string;
+}
+
+export interface MemberRow {
+  id: string;
+  name: string;
+  relation: Relation;
+  gender: Gender;
+  age: number | null;
+  phone: string;
+  status: MemberStatus;
+  is_head: boolean;
+  family_id: string;
+  family_no: string;
+  house_name: string;
+  area: string;
+  education: string;
+}
+
+export interface Consent {
+  id: string;
+  given_by: { id: string; name: string };
+  given_at: string;
+  purpose: string;
+  covers: { id: string; name: string }[];
+  guardian_for: { id: string; name: string }[];
+  withdrawn_at: string | null;
+  withdrawn_note: string;
+}
+
+export interface HistoryRow {
+  at: string;
+  actor: string | null;
+  action: string;
+  table: string;
+  record_id: string;
+  changes: Record<string, unknown> | null;
+}
+
+export interface DataRequest {
+  id: string;
+  member_id: string;
+  member_name: string;
+  family_no: string;
+  kind: 'export' | 'erase';
+  status: 'pending' | 'done' | 'rejected';
+  reason: string;
+  requested_by: string;
+  requested_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_note: string;
+}

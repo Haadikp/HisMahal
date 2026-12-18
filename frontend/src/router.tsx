@@ -59,6 +59,15 @@ const BUILT: Record<string, ReturnType<typeof lazyRouteComponent>> = {
     'EducationPage',
   ),
   '/masters/banks': lazyRouteComponent(() => import('./pages/masters/BanksPage'), 'BanksPage'),
+  '/families': lazyRouteComponent(() => import('./pages/families/FamiliesPage'), 'FamiliesPage'),
+  '/masters/member-search': lazyRouteComponent(
+    () => import('./pages/families/MemberSearchPage'),
+    'MemberSearchPage',
+  ),
+  '/settings/data-requests': lazyRouteComponent(
+    () => import('./pages/families/DataRequestsPage'),
+    'DataRequestsPage',
+  ),
   '/settings': lazyRouteComponent(() => import('./pages/SettingsPage'), 'SettingsPage'),
   '/settings/years': lazyRouteComponent(() => import('./pages/SettingsPage'), 'YearsPage'),
   '/profile': lazyRouteComponent(() => import('./pages/ProfilePage'), 'ProfilePage'),
@@ -71,7 +80,24 @@ const pageRoutes = Object.keys(PAGE_MODULES).map((path) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: BUILT[path] ?? ComingSoonPage }),
 );
 
-const routeTree = rootRoute.addChildren([indexRoute, ...publicRoutes, ...pageRoutes]);
+// Pages below a menu item (not in the menu themselves).
+const subRoutes = [
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/families/new',
+    component: lazyRouteComponent(() => import('./pages/families/FamiliesPage'), 'FamilyNewPage'),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/families/$familyId',
+    component: lazyRouteComponent(
+      () => import('./pages/families/FamilyDetailPage'),
+      'FamilyDetailPage',
+    ),
+  }),
+];
+
+const routeTree = rootRoute.addChildren([indexRoute, ...publicRoutes, ...pageRoutes, ...subRoutes]);
 
 export function buildRouter(history?: Parameters<typeof createRouter>[0]['history']) {
   return createRouter({ routeTree, history, defaultPreload: 'intent' });

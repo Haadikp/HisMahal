@@ -66,7 +66,6 @@ def clean_plain_text(value: str, *, max_length: int = 1000) -> str:
     return value
 
 
-IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
 ACCOUNT_NO_RE = re.compile(r"^\d{9,18}$")
 LANDLINE_RE = re.compile(r"^0?\d{2,5}[\s-]?\d{5,8}$")
 LABEL_BAD_RE = re.compile(r"[<>\x00-\x1f\x7f]")
