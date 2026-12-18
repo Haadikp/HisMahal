@@ -34,12 +34,14 @@ def _register_routers() -> None:
     from modules.identity.api import router as identity_router
     from modules.masters.api import router as masters_router
     from modules.organisation.api import router as organisation_router
+    from modules.reports.api import router as reports_router
 
     api.add_router("/", identity_router)
     api.add_router("/", organisation_router)
     api.add_router("/", masters_router)
     api.add_router("/", families_router)
     api.add_router("/", accounts_router)
+    api.add_router("/", reports_router)
 
 
 _register_routers()
