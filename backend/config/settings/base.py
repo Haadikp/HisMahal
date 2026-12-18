@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "core",
     "modules.identity",
     "modules.organisation",
+    "modules.masters",
 ]
 
 MIDDLEWARE = [

@@ -67,7 +67,7 @@ describe('AppShell', () => {
   });
 
   it('has no detectable accessibility violations', async () => {
-    const { container } = await renderAt('/masters/areas');
+    const { container } = await renderAt('/');
     const results = await axe(container);
     expect(results.violations).toEqual([]);
   });

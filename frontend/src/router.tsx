@@ -49,6 +49,16 @@ const BUILT: Record<string, ReturnType<typeof lazyRouteComponent>> = {
     () => import('./pages/SubCommitteesPage'),
     'SubCommitteesPage',
   ),
+  '/masters/designations': lazyRouteComponent(
+    () => import('./pages/masters/MastersPages'),
+    'DesignationsPage',
+  ),
+  '/masters/areas': lazyRouteComponent(() => import('./pages/masters/MastersPages'), 'AreasPage'),
+  '/masters/education': lazyRouteComponent(
+    () => import('./pages/masters/MastersPages'),
+    'EducationPage',
+  ),
+  '/masters/banks': lazyRouteComponent(() => import('./pages/masters/BanksPage'), 'BanksPage'),
   '/settings': lazyRouteComponent(() => import('./pages/SettingsPage'), 'SettingsPage'),
   '/settings/years': lazyRouteComponent(() => import('./pages/SettingsPage'), 'YearsPage'),
   '/profile': lazyRouteComponent(() => import('./pages/ProfilePage'), 'ProfilePage'),

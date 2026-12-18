@@ -334,5 +334,74 @@
     "created": "Menu added.",
     "updated": "Menu updated.",
     "deleted": "Menu deleted."
+  },
+  "masters": {
+    "name": "Name",
+    "nameMl": "Name in Malayalam",
+    "wardNo": "Ward no.",
+    "wardHint": "Optional, 1 to 999.",
+    "order": "Display order",
+    "orderHint": "Lower numbers are listed first.",
+    "created": "{{name}} added.",
+    "updated": "{{name}} updated.",
+    "deleted": "{{name}} deleted.",
+    "restored": "{{name}} restored.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "It will be hidden from lists and forms. Records already using it keep it. You can restore it later.",
+    "designations": {
+      "title": "Designations",
+      "add": "Add designation",
+      "empty": "No designations yet. Add posts such as President, Secretary and Treasurer."
+    },
+    "areas": {
+      "title": "Areas",
+      "add": "Add area",
+      "empty": "No areas yet. Add the places or wards where member families live."
+    },
+    "education": {
+      "title": "Education",
+      "intro": "Education is kept in three linked lists: a level (e.g. Degree), its courses (e.g. B.Com) and their subjects (e.g. Finance). Choose a level, then a course.",
+      "levels": "Levels",
+      "addLevel": "Add level",
+      "levelsEmpty": "No education levels yet.",
+      "categoriesOf": "Courses under {{name}}",
+      "addCategory": "Add course",
+      "categoriesEmpty": "No courses under this level yet.",
+      "specsOf": "Subjects under {{name}}",
+      "addSpec": "Add subject",
+      "specsEmpty": "No subjects under this course yet.",
+      "pickLevel": "Choose a level to see its courses.",
+      "pickCategory": "Choose a course to see its subjects."
+    },
+    "banks": {
+      "title": "Banks",
+      "add": "Add bank account",
+      "edit": "Edit bank account",
+      "empty": "No bank accounts yet. Add each sub-committee's bank accounts here.",
+      "bank": "Bank",
+      "branch": "Branch",
+      "accountNo": "Account number",
+      "subCommittee": "Sub-committee",
+      "type": "Account type",
+      "choose": "Choose…",
+      "openingBalance": "Opening balance (₹)",
+      "openingDate": "Opening balance date",
+      "openingDateHint": "Needed when the opening balance is more than zero.",
+      "asOn": "as on {{date}}",
+      "ifscHint": "11 characters, e.g. SBIN0001234. It is printed on the cheque book.",
+      "keepNumber": "Stored number ends in {{masked}}. Leave empty to keep it.",
+      "searchHint": "Bank, branch or last 4 digits.",
+      "reveal": "Show full account number of {{bank}}",
+      "created": "Bank account added.",
+      "updated": "Bank account updated.",
+      "deleted": "Bank account deleted.",
+      "restored": "Bank account restored.",
+      "types": {
+        "savings": "Savings",
+        "current": "Current",
+        "fixed": "Fixed deposit",
+        "other": "Other"
+      }
+    }
   }
 }

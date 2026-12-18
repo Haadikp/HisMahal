@@ -31,3 +31,12 @@ def require(request, menu: str, action: str) -> None:
         raise NotAuthenticated()
     if not has_perm(user, menu, action):
         raise Forbidden()
+
+
+def require_any(request, *checks: tuple[str, str]) -> None:
+    """Pass if any one (menu, action) is allowed, e.g. a family form needs the area list."""
+    user = getattr(request, "user", None)
+    if not getattr(user, "is_authenticated", False):
+        raise NotAuthenticated()
+    if not any(has_perm(user, menu, action) for menu, action in checks):
+        raise Forbidden()

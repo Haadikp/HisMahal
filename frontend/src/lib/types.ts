@@ -148,3 +148,34 @@ export interface MenuRow {
   is_system: boolean;
   version: number;
 }
+
+export interface NamedMaster {
+  id: string;
+  name: string;
+  name_ml: string;
+  is_active: boolean;
+  is_deleted: boolean;
+  version: number;
+  updated_at: string;
+  ward_no?: number | null;
+  order?: number;
+  level_id?: string;
+  category_id?: string;
+}
+
+export type BankAccountType = 'savings' | 'current' | 'fixed' | 'other';
+
+export interface BankAccount {
+  id: string;
+  sub_committee: { id: string; name: string; code: string };
+  bank_name: string;
+  branch: string;
+  ifsc: string;
+  masked_number: string;
+  account_type: BankAccountType;
+  opening_balance: string;
+  opening_date: string | null;
+  is_active: boolean;
+  is_deleted: boolean;
+  version: number;
+}
