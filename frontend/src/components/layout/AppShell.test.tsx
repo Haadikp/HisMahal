@@ -10,6 +10,7 @@ const EMPTY_REPORT = {
   subtitle: '',
   columns: [{ key: 'sub_committee', label: 'Sub-committee', type: 'text' }],
   rows: [],
+  row_count: 0,
   totals: null,
   notes: [],
   strong_rows: [],

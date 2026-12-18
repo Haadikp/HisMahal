@@ -53,19 +53,29 @@ cannot download anything; a Treasurer can download financial reports but not peo
   landscape when there are more than 6 columns, "printed on/by" footer. Limited to 5,000 rows;
   larger reports must be narrowed or downloaded as Excel/CSV.
 
+## Large reports (FR-10.4)
+
+- The screen shows the first 1,000 rows, with a note; totals always cover every row.
+- CSV and Excel downloads over 5,000 rows are built by the worker: the page shows "Preparing
+  the file" and then a download link. Only the user who asked can see or download it, and
+  their rights are checked again at download. Files are deleted after 7 days.
+- PDF is limited to 5,000 rows; for more, the page offers CSV and Excel only.
+
 ## Known limits
 
 - Reports are computed on request. There are no stored monthly totals yet; with the expected
-  volume of a single mahal (tens of thousands of journal lines per year) this is fast, but it
-  has not been load-tested.
-- Large exports run in the request, not as background jobs. The PDF row cap protects the
-  server; CSV and Excel lists are capped at 50,000 families and 100,000 members.
+  volume of a single mahal this is fast, but it has not been load-tested against the plan's
+  target of 1 million vouchers.
+- The report is first built in the request to count its rows, then built again by the worker,
+  so a very large report costs two queries. Acceptable at this scale; revisit if slow.
+- The user is told the file is ready on the page (it checks every 3 seconds). No email is sent.
 - Malayalam labels on screen need review by a native reader.
 
 ## Tests
 
-`backend/modules/reports/tests/test_reports_api.py` (23 tests): figures after a cancel and an
+`backend/modules/reports/tests/test_reports_api.py` (27 tests): figures after a cancel and an
 edit, receipts equal payments, trial balance balances, running balances, sub-head roll-up,
 scope (Treasurer sees only their sub-committee), permissions (Viewer cannot export or list
-families; Accountant sees masked phones), and each output format. Screens:
-`frontend/src/pages/reports/Reports.test.tsx` (6 tests, including accessibility checks).
+families; Accountant sees masked phones), each output format, background jobs (built,
+private to their user), the PDF row limit and the 1,000-row screen limit. Screens:
+`frontend/src/pages/reports/Reports.test.tsx` (7 tests, including accessibility checks).

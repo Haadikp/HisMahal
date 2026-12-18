@@ -16,6 +16,10 @@ services:
     restart: unless-stopped
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.prod
+  backup:
+    restart: unless-stopped
+    environment:
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT in .env}
   migrate:
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.prod

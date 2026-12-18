@@ -9,8 +9,13 @@ x-app: &app
     POSTGRES_HOST: db
     REDIS_URL: redis://redis:6379/0
     FILE_STORAGE_ROOT: /var/lib/mahal/files
+    BACKUP_DIR: /backups
+    BACKUP_REQUEST_DIR: /backup-requests
   volumes:
     - files:/var/lib/mahal/files
+    # The app can read backup status and ask for a backup, but cannot change or delete backups.
+    - backups:/backups:ro
+    - backup_requests:/backup-requests
   depends_on:
     db: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -64,6 +69,28 @@ services:
     command: ["celery", "-A", "config", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
     healthcheck: { disable: true }
 
+  backup:
+    build: ./deploy/backup
+    environment:
+      # Connects as the database superuser: tables use FORCE ROW LEVEL SECURITY, so only a
+      # superuser dump sees every row. Only the PUBLIC age key is given to this container.
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-mahal}
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD in .env}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_TIME: ${BACKUP_TIME:-01:30}
+      BACKUP_DIR: /backups
+      BACKUP_REQUEST_DIR: /backup-requests
+      FILE_STORAGE_ROOT: /var/lib/mahal/files
+    volumes:
+      - backups:/backups
+      - backup_requests:/backup-requests
+      # Read-write so restore.sh --with-files can put uploaded files back.
+      - files:/var/lib/mahal/files
+    depends_on:
+      db: { condition: service_healthy }
+
   web:
     build: ./frontend
     ports:
@@ -78,3 +105,5 @@ services:
 volumes:
   pgdata:
   files:
+  backups:
+  backup_requests:

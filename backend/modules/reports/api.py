@@ -1,76 +1,36 @@
-"""HTTP API for M10: dashboard statement and the report catalogue, as JSON, CSV, Excel or PDF."""
+"""HTTP API for M10: dashboard statement and the report catalogue, as JSON, CSV, Excel or PDF.
+CSV and Excel downloads over 5,000 rows are built in the background (FR-10.4)."""
 
-from datetime import date
-from typing import Literal
+from datetime import datetime
 from uuid import UUID
 
-from django.http import HttpRequest
+from django.db import transaction
+from django.http import HttpRequest, JsonResponse
 from django.utils import timezone
 from ninja import Query, Router, Schema
 
-from core.errors import NotFound, ValidationFailed
+from core import audit, files
+from core.errors import NotFound
 from core.permissions import require
-from modules.families.models import Family, Member
-from modules.identity.access import has_field_group
 from modules.organisation.services import get_profile
 
-from . import services
-from .table import Table, to_csv, to_pdf, to_xlsx
+from . import services, tasks
+from .models import ReportJob
+from .runner import FINANCIAL, PEOPLE, Format, ReportFilters, build
+from .table import MAX_SYNC_ROWS, Table, to_csv, to_pdf, to_xlsx
 
 router = Router(tags=["reports"])
-
-Format = Literal["json", "csv", "xlsx", "pdf"]
-
-FINANCIAL = {
-    "income-expenditure",
-    "receipts-payments",
-    "trial-balance",
-    "cash-book",
-    "bank-book",
-    "head-ledger",
-    "committee-statement",
-}
-PEOPLE = {"family-list", "member-list"}
-
-
-class ReportFilters(Schema):
-    format: Format = "json"
-    fy: UUID | None = None
-    date_from: date | None = None
-    date_to: date | None = None
-    as_on: date | None = None
-    sub_committee_id: UUID | None = None
-    bank_account_id: UUID | None = None
-    head_id: UUID | None = None
-    area_id: UUID | None = None
-    status: str | None = None
 
 
 def _render(request: HttpRequest, table: Table, fmt: str):
     if fmt == "json":
         return table.as_json()
+    audit.record("export", table="reports", note=f"{table.title} ({fmt})"[:500])
     if fmt == "csv":
         return to_csv(table)
     if fmt == "xlsx":
         return to_xlsx(table)
     return to_pdf(table, mahal=get_profile(), user=request.user)
-
-
-def _period(f: ReportFilters) -> tuple[date, date]:
-    """Missing dates default to the financial year (to today, if the year is still running)."""
-    if f.date_from and f.date_to:
-        return f.date_from, f.date_to
-    today = timezone.localdate()
-    fy = services.fy_for(f.fy)
-    start = f.date_from or fy.start_date
-    end = f.date_to or min(fy.end_date, max(today, start))
-    return start, end
-
-
-def _status(value: str | None, choices) -> str | None:
-    if value and value not in choices.values:
-        raise ValidationFailed(fields={"status": ["Choose a valid status."]})
-    return value or None
 
 
 @router.get("/dashboard/consolidated")
@@ -84,43 +44,82 @@ def dashboard_consolidated(request: HttpRequest, fy: UUID | None = None, format:
     return _render(request, table, format)
 
 
-@router.get("/reports/{name}")
-def report(request: HttpRequest, name: str, f: Query[ReportFilters]):
+def _check(request: HttpRequest, name: str, fmt: str) -> None:
     if name not in FINANCIAL | PEOPLE:
         raise NotFound("No such report.")
     require(request, "reports", "view")
     if name in PEOPLE:
         # Family and member lists hold personal data: they also need the families right.
-        require(request, "families", "export" if f.format != "json" else "view")
-    elif f.format != "json":
+        require(request, "families", "export" if fmt != "json" else "view")
+    elif fmt != "json":
         require(request, "reports", "export")
 
-    sc = f.sub_committee_id
-    table: Table
-    if name == "trial-balance":
-        table = services.trial_balance(f.as_on or timezone.localdate(), sc)
-    elif name in PEOPLE:
-        contact = has_field_group(request.user, "member_contact")
-        if name == "family-list":
-            table = services.family_list(
-                f.area_id, _status(f.status, Family.Status), contact=contact
-            )
-        else:
-            table = services.member_list(
-                f.area_id, _status(f.status, Member.Status), contact=contact
-            )
-    else:
-        start, end = _period(f)
-        if name == "income-expenditure":
-            table = services.income_expense(start, end, sc)
-        elif name == "receipts-payments":
-            table = services.receipts_payments(start, end, sc)
-        elif name == "cash-book":
-            table = services.cash_book(start, end, sc)
-        elif name == "bank-book":
-            table = services.bank_book(start, end, f.bank_account_id)
-        elif name == "head-ledger":
-            table = services.head_ledger(start, end, f.head_id, sc)
-        else:
-            table = services.committee_statement(start, end)
+
+class JobOut(Schema):
+    id: UUID
+    name: str
+    format: str
+    status: str
+    row_count: int
+    error: str
+    created_at: datetime
+    finished_at: datetime | None
+
+
+def _job_out(job: ReportJob) -> dict:
+    return {
+        "id": job.public_id,
+        "name": job.name,
+        "format": job.format,
+        "status": job.status,
+        "row_count": job.row_count,
+        "error": job.error,
+        "created_at": job.created_at,
+        "finished_at": job.finished_at,
+    }
+
+
+@router.get("/reports/{name}")
+def report(request: HttpRequest, name: str, f: Query[ReportFilters]):
+    _check(request, name, f.format)
+    table = build(name, f, request.user)
+    if f.format in ("csv", "xlsx") and len(table.rows) > MAX_SYNC_ROWS:
+        job = ReportJob.objects.create(
+            user_id=_user_id(request),
+            name=name,
+            format=f.format,
+            params=f.model_dump(mode="json", exclude={"format"}),
+            row_count=len(table.rows),
+        )
+        audit.record("export", table="reports", record_id=job.public_id, note=f"{name} (queued)")
+        transaction.on_commit(lambda: tasks.build_report.delay(job.pk))
+        return JsonResponse(JobOut(**_job_out(job)).model_dump(mode="json"), status=202)
     return _render(request, table, f.format)
+
+
+def _user_id(request: HttpRequest) -> int:
+    # Every endpoint here requires a signed-in user (django_auth), so pk is set.
+    return int(request.user.pk or 0)
+
+
+def _own_job(request: HttpRequest, public_id: UUID) -> ReportJob:
+    job = ReportJob.objects.filter(public_id=public_id, user_id=_user_id(request)).first()
+    if job is None:
+        raise NotFound()
+    return job
+
+
+@router.get("/report-jobs/{public_id}", response=JobOut)
+def report_job(request: HttpRequest, public_id: UUID):
+    """Status of a background download. Only the user who asked for it can see it."""
+    return _job_out(_own_job(request, public_id))
+
+
+@router.get("/report-jobs/{public_id}/download")
+def report_job_download(request: HttpRequest, public_id: UUID):
+    job = _own_job(request, public_id)
+    # Rights are checked again: they may have been taken away since the job was queued.
+    _check(request, job.name, job.format)
+    if job.status != ReportJob.Status.DONE or job.file is None:
+        raise NotFound("The file is not ready.")
+    return files.serve(job.file)

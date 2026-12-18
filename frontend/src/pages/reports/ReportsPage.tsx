@@ -269,6 +269,7 @@ export function ReportsPage() {
         <>
           {canExport && (
             <ExportLinks
+              rowCount={report.data.row_count}
               href={(f) =>
                 `${API_BASE}/reports/${shown.name}?${shown.qs}${shown.qs ? '&' : ''}format=${f}`
               }

@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from celery.schedules import crontab
+
 from config.env import env, env_bool, env_int, env_list
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -24,6 +26,7 @@ INSTALLED_APPS = [
     "modules.families",
     "modules.accounts",
     "modules.reports",
+    "modules.operations",
 ]
 
 MIDDLEWARE = [
@@ -185,7 +188,33 @@ CELERY_BEAT_SCHEDULE = {
         "task": "core.tasks.purge_idempotency_keys",
         "schedule": 60 * 60,
     },
+    "deliver-outbox": {"task": "modules.operations.tasks.deliver_outbox", "schedule": 60},
+    "retention-sweep": {
+        "task": "modules.operations.tasks.retention_sweep",
+        "schedule": crontab(hour=3, minute=15),
+    },
+    "check-backups": {
+        "task": "modules.operations.tasks.check_backups",
+        "schedule": crontab(hour=9, minute=0),
+    },
 }
+
+# Backups (M14): written by the backup container. Empty means "not set up on this server".
+BACKUP_DIR = env("BACKUP_DIR", "")
+BACKUP_REQUEST_DIR = env("BACKUP_REQUEST_DIR", "")
+
+# Notifications and payments (M14): interfaces only until providers are chosen.
+NOTIFY_PROVIDERS = {
+    "email": "modules.operations.notify.EmailProvider",
+    "sms": env("NOTIFY_SMS_PROVIDER", "modules.operations.notify.LogOnlyProvider"),
+    "whatsapp": env("NOTIFY_WHATSAPP_PROVIDER", "modules.operations.notify.LogOnlyProvider"),
+}
+PAYMENT_GATEWAY = env("PAYMENT_GATEWAY", "modules.operations.payments.NoGateway")
+
+# Retention (FR-14.4), in days. The audit log and the books are kept permanently.
+RETENTION_SESSION_DAYS = env_int("RETENTION_SESSION_DAYS", 180)
+RETENTION_OUTBOX_DAYS = env_int("RETENTION_OUTBOX_DAYS", 90)
+RETENTION_REPORT_JOB_DAYS = env_int("RETENTION_REPORT_JOB_DAYS", 7)
 
 # Logging: JSON lines, personal data masked by core.logging.
 LOG_LEVEL = env("LOG_LEVEL", "INFO")

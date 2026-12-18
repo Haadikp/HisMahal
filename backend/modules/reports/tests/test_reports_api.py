@@ -354,3 +354,56 @@ class TestPeopleLists:
     def test_bad_status(self, admin, family):
         resp, _body = call(admin, "get", "/reports/family-list?status=gone")
         assert resp.status_code == 422
+
+
+class TestBackgroundJobs:
+    def test_large_download_runs_in_background(
+        self, admin, books, fy, monkeypatch, django_capture_on_commit_callbacks, settings, tmp_path
+    ):
+        settings.FILE_STORAGE_ROOT = tmp_path
+        monkeypatch.setattr("modules.reports.api.MAX_SYNC_ROWS", 1)
+        with django_capture_on_commit_callbacks(execute=True):
+            resp, body = call(admin, "get", f"/reports/committee-statement?{_range(fy)}&format=csv")
+        assert resp.status_code == 202
+        assert body["status"] == "queued"
+        job = ok(admin, "get", f"/report-jobs/{body['id']}")
+        assert job["status"] == "done"
+        assert job["row_count"] == 2
+        resp, _ = call(admin, "get", f"/report-jobs/{body['id']}/download")
+        assert resp.status_code == 200
+        text = b"".join(resp.streaming_content).decode("utf-8-sig")
+        assert "Madrassa" in text
+        assert text.splitlines()[-1].startswith("Total")
+
+    def test_job_is_private_to_its_user(
+        self, admin, treasurer, books, fy, monkeypatch, django_capture_on_commit_callbacks
+    ):
+        monkeypatch.setattr("modules.reports.api.MAX_SYNC_ROWS", 0)
+        with django_capture_on_commit_callbacks(execute=False):
+            _resp, body = call(admin, "get", "/reports/trial-balance?format=xlsx")
+        resp, _ = call(treasurer, "get", f"/report-jobs/{body['id']}")
+        assert resp.status_code == 404
+        resp, _ = call(admin, "get", f"/report-jobs/{body['id']}/download")
+        assert resp.status_code == 404  # still queued
+
+    def test_pdf_has_a_row_limit(self, admin, books, fy, monkeypatch):
+        monkeypatch.setattr("modules.reports.table.MAX_PDF_ROWS", 1)
+        resp, body = call(admin, "get", f"/reports/committee-statement?{_range(fy)}&format=pdf")
+        assert resp.status_code == 413
+        assert "Excel or CSV" in body["error"]["message"]
+
+
+def test_screen_shows_at_most_1000_rows():
+    from modules.reports.table import Column, Table
+
+    t = Table(
+        title="Big",
+        columns=[Column("n", "N", "int")],
+        rows=[{"n": i} for i in range(1500)],
+        strong_rows={5, 1200},
+    )
+    out = t.as_json()
+    assert len(out["rows"]) == 1000
+    assert out["row_count"] == 1500
+    assert out["strong_rows"] == [5]
+    assert "first 1000 of 1500" in out["notes"][-1]

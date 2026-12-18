@@ -40,3 +40,7 @@ def csv_response(filename: str, header: Sequence[str], rows: Iterable[Sequence[A
     resp["Content-Disposition"] = f'attachment; filename="{filename}"'
     resp["Cache-Control"] = "no-store"
     return resp
+
+
+def csv_bytes(header: Sequence[str], rows: Iterable[Sequence[Any]]) -> bytes:
+    return "".join(_rows(header, rows)).encode("utf-8")

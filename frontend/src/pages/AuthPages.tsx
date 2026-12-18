@@ -41,6 +41,14 @@ export function AuthLayout({ title, children }: { title: string; children: React
         </div>
         <h1 className="mb-4 text-xl font-semibold">{title}</h1>
         {children}
+        <p className="mt-6 flex gap-4 border-t pt-4 text-sm">
+          <Link to="/privacy" className="text-brand-700 underline">
+            {t('legal.privacy')}
+          </Link>
+          <Link to="/terms" className="text-brand-700 underline">
+            {t('legal.terms')}
+          </Link>
+        </p>
       </div>
     </main>
   );

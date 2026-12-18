@@ -17,6 +17,7 @@ const consolidated: Report = {
     { key: 'cy_e', label: 'Current year 2026-27: Expense', type: 'money' },
   ],
   rows: [{ sub_committee: 'Juma Masjid', cy_i: '125000.50', cy_e: '4000.00' }],
+  row_count: 1,
   totals: { sub_committee: 'Total', cy_i: '125000.50', cy_e: '4000.00' },
   notes: [],
   strong_rows: [],
@@ -34,6 +35,7 @@ const incomeExpense: Report = {
     { code: '', head: 'Income', amount: null },
     { code: 'INC-01', head: '    Friday collection', amount: '1950.50' },
   ],
+  row_count: 2,
   totals: { code: '', head: 'Surplus', amount: '1250.50' },
   notes: [],
   strong_rows: [0],
@@ -185,5 +187,31 @@ describe('ReportsPage', () => {
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: 'CSV' })).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe('Large report downloads', () => {
+  it('prepares a big CSV in the background and offers the file', async () => {
+    const user = userEvent.setup();
+    let polls = 0;
+    mockApi((url) => {
+      if (url.includes('format=csv'))
+        return { status: 202, body: { id: 'j1', status: 'queued', row_count: 0, error: '' } };
+      if (url === '/api/v1/report-jobs/j1') {
+        polls += 1;
+        return { status: 200, body: { id: 'j1', status: 'done', row_count: 12000, error: '' } };
+      }
+      if (url.startsWith('/api/v1/reports/'))
+        return { status: 200, body: { ...incomeExpense, row_count: 12000 } };
+      return { status: 200, body: page([msj]) };
+    });
+    await renderApp('/reports');
+    await user.click(await screen.findByRole('button', { name: 'Show report' }));
+    expect(await screen.findByText(/more than 5,000 rows/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'PDF' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Prepare CSV' }));
+    const link = await screen.findByRole('link', { name: 'Download ready (12000 rows)' });
+    expect(link).toHaveAttribute('href', '/api/v1/report-jobs/j1/download');
+    expect(polls).toBeGreaterThan(0);
   });
 });

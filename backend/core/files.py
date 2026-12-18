@@ -152,6 +152,35 @@ def store_upload(upload: UploadedFile, *, user=None, kinds=DEFAULT_KINDS) -> Sto
     )
 
 
+def store_generated(
+    data: bytes, *, name: str, content_type: str, extension: str, user=None
+) -> StoredFile:
+    """Store a file the server made itself (for example a report export). Not for uploads:
+    those must go through store_upload and its checks."""
+    root: Path = settings.FILE_STORAGE_ROOT
+    now = timezone.now()
+    rel = Path(f"generated/{now:%Y}/{now:%m}/{uuid.uuid4().hex}{extension}")
+    target = root / rel
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o750)
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".gen-")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.chmod(tmp, 0o640)
+        os.replace(tmp, target)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return StoredFile.objects.create(
+        original_name=safe_display_name(name),
+        content_type=content_type,
+        size=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
+        storage_path=str(rel),
+        uploaded_by=user if getattr(user, "is_authenticated", False) else None,
+    )
+
+
 def absolute_path(stored: StoredFile) -> Path:
     root = Path(settings.FILE_STORAGE_ROOT).resolve()
     path = (root / stored.storage_path).resolve()

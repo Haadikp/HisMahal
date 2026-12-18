@@ -12,7 +12,7 @@ import { PAGE_MODULES } from './lib/menu';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages';
 import { ComingSoonPage, NotFoundPage } from './pages/Pages';
 
-const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password'];
+const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password', '/privacy', '/terms'];
 
 /** Signed-out pages render on their own; everything else inside the signed-in shell. */
 function Root() {
@@ -39,6 +39,16 @@ const publicRoutes = [
     getParentRoute: () => rootRoute,
     path: '/reset-password',
     component: ResetPasswordPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/privacy',
+    component: lazyRouteComponent(() => import('./pages/operations/LegalPages'), 'PrivacyPage'),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/terms',
+    component: lazyRouteComponent(() => import('./pages/operations/LegalPages'), 'TermsPage'),
   }),
 ];
 
@@ -78,6 +88,11 @@ const BUILT: Record<string, ReturnType<typeof lazyRouteComponent>> = {
     'ExpensePage',
   ),
   '/reports': lazyRouteComponent(() => import('./pages/reports/ReportsPage'), 'ReportsPage'),
+  '/audit-log': lazyRouteComponent(() => import('./pages/operations/AuditLogPage'), 'AuditLogPage'),
+  '/settings/backup': lazyRouteComponent(
+    () => import('./pages/operations/BackupPage'),
+    'BackupPage',
+  ),
   '/settings': lazyRouteComponent(() => import('./pages/SettingsPage'), 'SettingsPage'),
   '/settings/years': lazyRouteComponent(() => import('./pages/SettingsPage'), 'YearsPage'),
   '/profile': lazyRouteComponent(() => import('./pages/ProfilePage'), 'ProfilePage'),

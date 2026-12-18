@@ -4,7 +4,7 @@ from uuid import UUID
 
 from django.db.models import Q
 from django.http import HttpRequest
-from ninja import File, Query, Router, Status
+from ninja import File, Query, Router, Schema, Status
 from ninja.files import UploadedFile
 from ninja.pagination import paginate
 
@@ -73,6 +73,22 @@ def get_logo(request: HttpRequest):
     response["Content-Disposition"] = "inline"
     response["Cache-Control"] = "public, max-age=3600"
     return response
+
+
+class PublicMahalOut(Schema):
+    name: str
+    name_ml: str
+    address: str
+    pin_code: str
+    phone: str
+    email: str
+
+
+@router.get("/public/mahal", auth=None, response=PublicMahalOut)
+def public_mahal(request: HttpRequest):
+    """The mahal office's own contact details, for the public privacy notice (who to contact
+    about personal data). Organisation details only; no member data."""
+    return services.get_profile()
 
 
 # ---------------------------------------------------------------- sub-committees

@@ -9,11 +9,16 @@ from typing import Any
 from django.http import HttpResponse
 from django.utils import timezone
 
-from core.csvexport import csv_response
+from core.csvexport import csv_bytes, csv_response
 from core.money import format_inr
 from core.pdf import pdf_response, render_pdf
 
 MAX_PDF_ROWS = 5000
+# Larger CSV and Excel downloads are built in the background (FR-10.4).
+MAX_SYNC_ROWS = 5000
+# The screen shows at most this many rows; the download has them all.
+MAX_SCREEN_ROWS = 1000
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 @dataclass
@@ -36,14 +41,22 @@ class Table:
     strong_rows: set[int] = field(default_factory=set)
 
     def as_json(self) -> dict:
+        shown = self.rows[:MAX_SCREEN_ROWS]
+        notes = list(self.notes)
+        if len(self.rows) > MAX_SCREEN_ROWS:
+            notes.append(
+                f"Showing the first {MAX_SCREEN_ROWS} of {len(self.rows)} rows. "
+                "Download the report to see all of them."
+            )
         return {
             "title": self.title,
             "subtitle": self.subtitle,
             "columns": [{"key": c.key, "label": c.label, "type": c.type} for c in self.columns],
-            "rows": [{k: _json(v) for k, v in r.items()} for r in self.rows],
+            "rows": [{k: _json(v) for k, v in r.items()} for r in shown],
+            "row_count": len(self.rows),
             "totals": {k: _json(v) for k, v in self.totals.items()} if self.totals else None,
-            "notes": self.notes,
-            "strong_rows": sorted(self.strong_rows),
+            "notes": notes,
+            "strong_rows": sorted(i for i in self.strong_rows if i < MAX_SCREEN_ROWS),
         }
 
 
@@ -65,14 +78,29 @@ def _display(v: Any, col: Column) -> str:
     return str(v)
 
 
-def to_csv(t: Table):
+def _csv_rows(t: Table):
     rows = [[_display(r.get(c.key), c) for c in t.columns] for r in t.rows]
     if t.totals:
         rows.append([_display(t.totals.get(c.key), c) for c in t.columns])
-    return csv_response(f"{t.filename}.csv", [c.label for c in t.columns], rows)
+    return rows
+
+
+def to_csv(t: Table):
+    return csv_response(f"{t.filename}.csv", [c.label for c in t.columns], _csv_rows(t))
+
+
+def csv_file(t: Table) -> bytes:
+    return csv_bytes([c.label for c in t.columns], _csv_rows(t))
 
 
 def to_xlsx(t: Table) -> HttpResponse:
+    resp = HttpResponse(xlsx_file(t), content_type=XLSX_TYPE)
+    resp["Content-Disposition"] = f'attachment; filename="{t.filename}.xlsx"'
+    resp["Cache-Control"] = "private, no-store"
+    return resp
+
+
+def xlsx_file(t: Table) -> bytes:
     from openpyxl import Workbook
     from openpyxl.styles import Font
 
@@ -121,13 +149,7 @@ def to_xlsx(t: Table) -> HttpResponse:
         )
     buf = io.BytesIO()
     wb.save(buf)
-    resp = HttpResponse(
-        buf.getvalue(),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
-    resp["Content-Disposition"] = f'attachment; filename="{t.filename}.xlsx"'
-    resp["Cache-Control"] = "private, no-store"
-    return resp
+    return buf.getvalue()
 
 
 def to_pdf(t: Table, *, mahal, user) -> HttpResponse:
@@ -135,7 +157,8 @@ def to_pdf(t: Table, *, mahal, user) -> HttpResponse:
 
     if len(t.rows) > MAX_PDF_ROWS:
         raise PayloadTooLarge(
-            f"This report has {len(t.rows)} rows. Narrow the filters or download Excel or CSV."
+            f"This report has {len(t.rows)} rows, too many for a PDF. "
+            "Narrow the filters or download Excel or CSV."
         )
     now = timezone.localtime()
     rows = [
