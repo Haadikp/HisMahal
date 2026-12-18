@@ -10,7 +10,7 @@ from core.validators import clean_account_no, clean_ifsc, clean_label
 
 from .models import BankAccount
 
-Money = Field(ge=0, le=Decimal("9999999999.99"), max_digits=12, decimal_places=2)
+Money = Field(Decimal(0), ge=0, le=Decimal("9999999999.99"), max_digits=12, decimal_places=2)
 
 
 def _label(v: str | None) -> str | None:

@@ -37,6 +37,9 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen
+      - name: PDF libraries and Malayalam font (WeasyPrint)
+        working-directory: .
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-noto-core
       - name: Create the app database role (not superuser, so row-level security applies)
         env:
           PGPASSWORD: postgres

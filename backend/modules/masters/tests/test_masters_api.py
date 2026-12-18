@@ -1,6 +1,7 @@
 """M3 masters: CRUD, duplicates, in-use protection, education links, bank account privacy."""
 
 import json
+from datetime import date
 
 import pytest
 from django.db import connection
@@ -34,7 +35,7 @@ def admin(admin_user_obj):
 
 
 @pytest.fixture
-def scs(admin_user_obj):
+def scs(admin_user_obj, fy):
     a = org.create_subcommittee(
         {"name": "Juma Masjid", "kind": "masjid", "code": "MSJ"}, user=admin_user_obj
     )
@@ -42,6 +43,12 @@ def scs(admin_user_obj):
         {"name": "Madrassa", "kind": "madrassa", "code": "MDR"}, user=admin_user_obj
     )
     return a, b
+
+
+@pytest.fixture
+def fy(admin_user_obj):
+    # Opening balances post to the books, so their date must be in a financial year.
+    return org.create_financial_year(date(2026, 4, 1), user=admin_user_obj)
 
 
 def _client_with_role(django_user_model, username, role_code, scs=()):
