@@ -360,7 +360,9 @@ class TestMemberSearch:
 
     def test_excel_export_and_column_choice(self, admin, area):
         fam = _create(admin, area)
-        _add(admin, fam, name="=Ali", relation="son", gender="male")
+        _add(admin, fam, name="Ali", relation="son", gender="male")
+        # Names cannot start with "=" through the API; plant one to check the formula guard.
+        Member.objects.filter(name="Ali").update(name="=Ali")
         resp = admin.get("/api/v1/members/export.xlsx?columns=name,age")
         assert resp.status_code == 200
         assert resp["Content-Type"].startswith("application/vnd.openxmlformats")
