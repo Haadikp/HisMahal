@@ -1,0 +1,17 @@
+# Secret scan settings for CI (gitleaks). Default rules, plus files that only hold
+# placeholders or test-only values. Real secrets belong in the server's .env, never in git.
+title = "Mahal Manager"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders and test-only values"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''^backend/config/settings/test\.py$''',
+  '''(^|/)tests?/''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)uv\.lock$''',
+]
+stopwords = ["change-me", "change_me", "CHANGE-ME", "ci-only"]

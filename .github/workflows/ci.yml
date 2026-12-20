@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PASSWORD: mahal
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: PDF libraries and Malayalam font (WeasyPrint)
+        working-directory: .
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-noto-core
+      - name: Create the app database role (not superuser, so row-level security applies)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE mahal LOGIN CREATEDB NOSUPERUSER NOBYPASSRLS PASSWORD 'mahal'" \
+            -c "CREATE DATABASE mahal OWNER mahal"
+      - name: Database role cannot bypass row-level security
+        run: uv run python manage.py check --database default --fail-level ERROR --settings=config.settings.test
+      - name: Lint and format
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy .
+      - name: Module boundaries
+        run: uv run lint-imports
+      - name: Security lint (Bandit)
+        run: uv run bandit -c pyproject.toml -r . -q
+      - name: Dependency audit
+        run: uv run pip-audit
+      - name: Migrations are up to date
+        run: uv run python manage.py makemigrations --check --dry-run --settings=config.settings.test
+      - name: Tests with coverage
+        run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=85
+      - name: Production settings check
+        env:
+          DJANGO_ALLOWED_HOSTS: mahal.example.org
+          # Production must send real email; the check warns if the console backend is used.
+          MAIL_BACKEND: smtp
+          MAIL_HOST: smtp.example.org
+        run: |
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(64))')"
+          uv run python manage.py check --deploy --fail-level WARNING --settings=config.settings.prod
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and smoke-test the stack
+        run: |
+          cp .env.example .env
+          sed -i "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(python3 -c 'import secrets;print(secrets.token_urlsafe(64))')/" .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/" .env
+          sed -i "s/^POSTGRES_ADMIN_PASSWORD=.*/POSTGRES_ADMIN_PASSWORD=ci-only-admin-password/" .env
+          docker compose up --build -d
+          # app starts only after the one-shot migrate container exits with code 0.
+          for i in $(seq 1 40); do curl -fsS http://localhost:8080/readyz && break; sleep 3; done
+          curl -fsS http://localhost:8080/healthz
+          curl -fsS http://localhost:8080/readyz
+          curl -fsS -o /dev/null http://localhost:8080/
+      - name: Backup and restore drill
+        run: |
+          docker compose exec -T backup drill.sh
+          # The app reads the result, as the Super Admin's Backup page does.
+          docker compose exec -T app python -c "import json; print(json.load(open('/backups/status/last.json'))['status'])" | grep -qx ok
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color

@@ -1,0 +1,19 @@
+{% extends "pdf/base.html" %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block content %}
+{% if landscape %}<style>@page { size: A4 landscape; }</style>{% endif %}
+<h2>{{ t.title }}</h2>
+{% if t.subtitle %}<p class="muted">{{ t.subtitle }}</p>{% endif %}
+<table>
+  <thead><tr>{% for c in t.columns %}<th class="{% if c.type == 'money' or c.type == 'int' %}num{% endif %}">{{ c.label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr{% if r.strong %} class="total"{% endif %}>{% for v, kind in r.cells %}<td class="{% if kind == 'money' or kind == 'int' %}num{% endif %}">{{ v }}</td>{% endfor %}</tr>
+  {% empty %}
+    <tr><td colspan="{{ t.columns|length }}" class="muted">No entries for these filters.</td></tr>
+  {% endfor %}
+  {% if totals %}<tr class="total">{% for v, kind in totals %}<td class="{% if kind == 'money' or kind == 'int' %}num{% endif %}">{{ v }}</td>{% endfor %}</tr>{% endif %}
+  </tbody>
+</table>
+{% for n in t.notes %}<p class="muted">{{ n }}</p>{% endfor %}
+{% endblock %}

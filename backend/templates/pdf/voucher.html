@@ -1,0 +1,24 @@
+{% extends "pdf/base.html" %}
+{% block title %}{{ v.voucher_no }}{% endblock %}
+{% block content %}
+<h2>{% if v.voucher_type == "income" %}Receipt / Income Voucher{% else %}Payment / Expense Voucher{% endif %}
+  {% if v.status == "cancelled" %}<span class="stamp">CANCELLED</span>{% endif %}</h2>
+<table>
+  <tr><th style="width:28%">Voucher no.</th><td>{{ v.voucher_no }}</td><th style="width:16%">Date</th><td>{{ v.voucher_date|date:"d-m-Y" }}</td></tr>
+  <tr><th>Sub-committee</th><td colspan="3">{{ v.sub_committee.name }}</td></tr>
+  <tr><th>{% if v.voucher_type == "income" %}Received from{% else %}Paid to{% endif %}</th><td colspan="3">{{ v.party_name|default:"-" }}</td></tr>
+  <tr><th>Account head</th><td colspan="3">{{ v.head.code }} {{ v.head.name }}</td></tr>
+  <tr><th>Mode</th><td colspan="3">{{ v.get_mode_display }}{% if v.bank_account %} - {{ v.bank_account.bank_name }} {{ v.bank_account.masked_number }}{% endif %}{% if v.reference_no %} - Ref. {{ v.reference_no }}{% endif %}</td></tr>
+  <tr><th>Amount</th><td colspan="3"><strong>&#8377; {{ amount }}</strong></td></tr>
+  <tr><th>In words</th><td colspan="3">{{ words }}</td></tr>
+  {% if v.narration %}<tr><th>Narration</th><td colspan="3" style="white-space:pre-line">{{ v.narration }}</td></tr>{% endif %}
+  {% if v.status == "cancelled" %}<tr><th>Cancelled</th><td colspan="3">{{ v.cancelled_at|date:"d-m-Y" }}: {{ v.cancelled_reason }}</td></tr>{% endif %}
+</table>
+<table style="margin-top:40px;border:none">
+  <tr>
+    <td style="border:none;text-align:center;width:33%">____________________<br>Prepared by<br><span class="muted">{{ v.created_by.get_username|default:"" }}</span></td>
+    <td style="border:none;text-align:center;width:33%">____________________<br>Treasurer / Secretary</td>
+    <td style="border:none;text-align:center;width:33%">____________________<br>{% if v.voucher_type == "income" %}Paid by{% else %}Received by{% endif %}</td>
+  </tr>
+</table>
+{% endblock %}

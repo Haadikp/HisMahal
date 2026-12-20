@@ -1,0 +1,85 @@
+[project]
+name = "mahal-manager"
+version = "0.1.0"
+description = "Mahal Manager: mosque-community (mahal) management system"
+requires-python = ">=3.13"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "celery>=5.7.0",
+    "cryptography>=51.0.1",
+    "django>=6.1,<6.2",
+    "django-ninja>=1.8",
+    "email-validator>=2.4.0",
+    "gunicorn>=27.0.1",
+    "openpyxl>=3.1",
+    "packaging>=26.4",
+    "pillow>=13.0.0",
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1.2.4",
+    "redis>=8.2.0",
+    "segno>=1.6.6",
+    "structlog>=26.1.0",
+    "weasyprint>=66",
+]
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9.4",
+    "django-stubs>=6.1.3",
+    "import-linter>=2.17",
+    "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM", "RUF", "N", "C4", "PT"]
+ignore = ["RUF012", "N818"]  # API errors are named after HTTP meanings
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "PT012", "DJ008"]
+"config/settings/*" = ["S105"]
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main"]
+strict_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+ignore_missing_imports = true
+exclude = ["migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["core", "modules", "config"]
+omit = ["*/migrations/*", "*/tests/*", "config/wsgi.py", "config/asgi.py"]
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "migrations"]
+
+[tool.importlinter]
+root_packages = ["core", "modules", "config"]
+
+[[tool.importlinter.contracts]]
+name = "Platform core does not depend on feature modules"
+type = "forbidden"
+source_modules = ["core"]
+forbidden_modules = ["modules"]
+ignore_imports = ["core.tests.testapp.urls -> config.urls"]

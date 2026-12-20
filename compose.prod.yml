@@ -1,0 +1,39 @@
+# Production overrides: docker compose -f docker-compose.yml -f compose.prod.yml up -d
+services:
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  app:
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+  worker:
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+  beat:
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+  backup:
+    restart: unless-stopped
+    environment:
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT in .env}
+  migrate:
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+  web:
+    restart: unless-stopped
+    ports: !override
+      - "80:80"
+      - "443:443"
+    environment:
+      MAHAL_DOMAIN: ${MAHAL_DOMAIN:?set MAHAL_DOMAIN in .env}
+      NGINX_ENVSUBST_FILTER: MAHAL_DOMAIN
+    volumes: !override
+      - ./deploy/nginx/common.conf:/etc/nginx/mahal/common.conf:ro
+      - ./deploy/nginx/https.conf:/etc/nginx/templates/default.conf.template:ro
+      - files:/var/lib/mahal/files:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
