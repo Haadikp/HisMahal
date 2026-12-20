@@ -13,15 +13,7 @@ import { useAreas, useEducationLevels } from '../families/shared';
 import { ExportLinks, type Report, ReportTable } from './ReportTable';
 
 type Filter =
-  | 'period'
-  | 'asOn'
-  | 'sc'
-  | 'scRequired'
-  | 'bank'
-  | 'head'
-  | 'area'
-  | 'status'
-  | 'person';
+  'period' | 'asOn' | 'sc' | 'scRequired' | 'bank' | 'head' | 'area' | 'status' | 'person';
 
 interface Def {
   name: string;
