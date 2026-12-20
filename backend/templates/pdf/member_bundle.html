@@ -1,0 +1,37 @@
+{% extends "pdf/base.html" %}
+{% block title %}Personal data held about {{ b.member.name }}{% endblock %}
+{% block content %}
+<h2>Personal data held about {{ b.member.name }}</h2>
+<p class="muted">Prepared {{ generated }} in answer to an access request under the Digital Personal Data Protection Act, 2023.</p>
+
+<h2>Member</h2>
+<table>
+  <tbody>
+  {% for label, value in member_rows %}
+    <tr><th style="width:35%">{{ label }}</th><td>{{ value|default:"-" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Family</h2>
+<table>
+  <tbody>
+  {% for label, value in family_rows %}
+    <tr><th style="width:35%">{{ label }}</th><td>{{ value|default:"-" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Consents</h2>
+<table>
+  <thead><tr><th>Given on</th><th>Given by</th><th>Purpose</th><th>Withdrawn on</th></tr></thead>
+  <tbody>
+  {% for c in b.consents %}
+    <tr><td>{{ c.given_at }}</td><td>{{ c.given_by }}</td><td>{{ c.purpose }}</td><td>{{ c.withdrawn_at|default:"-" }}</td></tr>
+  {% empty %}
+    <tr><td colspan="4" class="muted">No consents recorded.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">The same data is available as a machine-readable JSON file.</p>
+{% endblock %}

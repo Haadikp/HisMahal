@@ -67,13 +67,22 @@ export function MemberSearchPage() {
           {t('memberSearch.title')}
         </h1>
         {canExport && active && (
-          <a
-            className="inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
-            href={`${API_BASE}/members/export.csv?${filterParams}`}
-          >
-            <Download className="size-4" aria-hidden="true" />
-            {t('families.exportCsv')}
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a
+              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+              href={`${API_BASE}/members/export.csv?${filterParams}`}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              {t('families.exportCsv')}
+            </a>
+            <a
+              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+              href={`${API_BASE}/members/export.xlsx?${filterParams}`}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              {t('families.exportExcel')}
+            </a>
+          </div>
         )}
       </div>
       <form

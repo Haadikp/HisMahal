@@ -358,6 +358,27 @@ class TestMemberSearch:
         resp = accountant.get("/api/v1/members/export.csv")
         assert resp.status_code == 403
 
+    def test_excel_export_and_column_choice(self, admin, area):
+        fam = _create(admin, area)
+        _add(admin, fam, name="=Ali", relation="son", gender="male")
+        resp = admin.get("/api/v1/members/export.xlsx?columns=name,age")
+        assert resp.status_code == 200
+        assert resp["Content-Type"].startswith("application/vnd.openxmlformats")
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        ws = load_workbook(BytesIO(resp.content)).active
+        rows = [[c.value for c in r] for r in ws.iter_rows()]
+        assert rows[0] == ["Name", "Age"]
+        assert "'=Ali" in [r[0] for r in rows[1:]]
+        # Column choice also applies to CSV; unknown keys are ignored.
+        resp = admin.get("/api/v1/families/export.csv?columns=family_no,nope")
+        text = b"".join(resp.streaming_content).decode("utf-8-sig")
+        assert text.splitlines()[0] == "Family no"
+        resp = admin.get("/api/v1/families/export.xlsx")
+        assert resp.status_code == 200
+
 
 class TestConsent:
     def test_guardian_consent_for_minor(self, admin, area):
@@ -478,6 +499,10 @@ class TestDataRequests:
         assert resp.status_code == 200
         bundle = json.loads(resp.content)
         assert bundle["member"]["name"] == "Muhammed Ali K"
+        resp = admin.get(f"/api/v1/data-requests/{req['id']}/export?format=pdf")
+        assert resp.status_code == 200
+        assert resp["Content-Type"] == "application/pdf"
+        assert resp.content.startswith(b"%PDF")
         assert bundle["family"]["family_no"] == "F00001"
         _, listing = call(admin, "get", "/data-requests?status=done")
         assert listing["total"] == 1

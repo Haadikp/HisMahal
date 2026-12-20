@@ -13,7 +13,12 @@ from core.errors import Conflict, NotFound, ValidationFailed
 from core.scoping import get_scope
 from modules.masters.models import BankAccount
 from modules.organisation.models import SubCommittee
-from modules.organisation.services import next_document_number, period_problem, year_for_date
+from modules.organisation.services import (
+    get_profile,
+    next_document_number,
+    period_problem,
+    year_for_date,
+)
 
 from .models import AccountHead, JournalEntry, JournalLine, Kind, LedgerAccount, Voucher
 
@@ -387,6 +392,24 @@ def _current_entry(v: Voucher) -> JournalEntry:
 POSTING_FIELDS = {"voucher_date", "amount", "head_id", "mode", "bank_account_id"}
 
 
+def _check_amount_lock(v: Voucher, user) -> None:
+    """FR-7.4: optional rule, off unless the mahal profile sets amount_lock_days. Once a voucher
+    is that many days old its amount is locked; a Super Admin may still correct it (audited)."""
+    days = get_profile().amount_lock_days
+    if not days or getattr(user, "is_superuser", False):
+        return
+    age = (timezone.localdate() - timezone.localdate(v.created_at)).days
+    if age >= days:
+        raise ValidationFailed(
+            fields={
+                "amount": [
+                    f"The amount is locked {days} days after entry. "
+                    "Ask a Super Admin, or cancel and re-enter the voucher."
+                ]
+            }
+        )
+
+
 @transaction.atomic
 def update_voucher(v: Voucher, data: dict, *, user, expected_version: int) -> Voucher:
     """BR-7: edits keep the number. A change to date, amount, head or account reverses the old
@@ -414,6 +437,8 @@ def update_voucher(v: Voucher, data: dict, *, user, expected_version: int) -> Vo
             )
         v.voucher_date = data["voucher_date"]
     if "amount" in data:
+        if data["amount"] != v.amount:
+            _check_amount_lock(v, user)
         v.amount = data["amount"]
     if "head_id" in data:
         v.head = _resolve_head(data["head_id"], sc, v.voucher_type)

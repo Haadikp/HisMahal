@@ -28,6 +28,7 @@ export interface MahalProfile {
   phone: string;
   email: string;
   fy_start_month: number;
+  amount_lock_days: number | null;
   has_logo: boolean;
   version: number;
 }

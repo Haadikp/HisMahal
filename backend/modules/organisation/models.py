@@ -26,6 +26,9 @@ class MahalProfile(BaseModel):
         "core.StoredFile", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     fy_start_month = models.PositiveSmallIntegerField(default=4)  # April
+    # FR-7.4 / BR-7: optional rule. When set, a voucher's amount cannot be changed once it is
+    # this many days old (only a Super Admin may still change it). Empty means the rule is off.
+    amount_lock_days = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "mahal_profile"
@@ -34,6 +37,11 @@ class MahalProfile(BaseModel):
             models.CheckConstraint(
                 condition=Q(fy_start_month__gte=1, fy_start_month__lte=12),
                 name="mahal_profile_fy_month_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(amount_lock_days__isnull=True)
+                | Q(amount_lock_days__gte=1, amount_lock_days__lte=90),
+                name="mahal_profile_amount_lock_days_valid",
             ),
         ]
 

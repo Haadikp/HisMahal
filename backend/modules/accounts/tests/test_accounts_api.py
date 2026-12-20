@@ -318,6 +318,49 @@ class TestVouchers:
         )
         assert resp.status_code == 409
 
+    def test_optional_amount_lock_after_days(self, admin, treasurer, admin_user_obj, heads, scs):
+        # FR-7.4: off by default, so an old voucher's amount can still be changed.
+        _, v = _voucher(treasurer, scs[0], heads["friday"])
+        Voucher.objects.filter(public_id=v["id"]).update(
+            created_at=timezone.now() - timedelta(days=8)
+        )
+        resp, v = call(
+            treasurer, "patch", f"/vouchers/{v['id']}", {"version": v["version"], "amount": "1600"}
+        )
+        assert resp.status_code == 200, v
+        # Turn the rule on: 7 days.
+        profile = org.get_profile()
+        org.update_profile(
+            {"amount_lock_days": 7}, user=admin_user_obj, expected_version=profile.version
+        )
+        resp, body = call(
+            treasurer, "patch", f"/vouchers/{v['id']}", {"version": v["version"], "amount": "1700"}
+        )
+        assert resp.status_code == 422, body
+        assert "locked 7 days" in body["error"]["fields"]["amount"][0]
+        # Other fields are still editable, and an unchanged amount is not refused.
+        resp, v = call(
+            treasurer,
+            "patch",
+            f"/vouchers/{v['id']}",
+            {"version": v["version"], "amount": v["amount"], "narration": "Box 3"},
+        )
+        assert resp.status_code == 200, v
+        # A new voucher is not locked yet.
+        _, fresh = _voucher(treasurer, scs[0], heads["friday"])
+        resp, body = call(
+            treasurer,
+            "patch",
+            f"/vouchers/{fresh['id']}",
+            {"version": fresh["version"], "amount": "10"},
+        )
+        assert resp.status_code == 200, body
+        # A Super Admin may still correct the old one.
+        resp, body = call(
+            admin, "patch", f"/vouchers/{v['id']}", {"version": v["version"], "amount": "1700"}
+        )
+        assert resp.status_code == 200, body
+
     def test_cancel_reverses_and_keeps_number(self, admin, heads, scs):
         _, v = _voucher(admin, scs[0], heads["friday"])
         resp, body = call(admin, "post", f"/vouchers/{v['id']}/cancel", {"reason": "Entered twice"})

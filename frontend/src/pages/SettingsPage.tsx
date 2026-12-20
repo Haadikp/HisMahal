@@ -157,6 +157,25 @@ function ProfileForm({ initial }: { initial: MahalProfile }) {
               </option>
             ))}
           </SelectField>
+          <SelectField
+            label={t('settings.profile.amountLockDays')}
+            hint={t('settings.profile.amountLockHint')}
+            value={form.amount_lock_days ?? ''}
+            error={save.fieldErrors.amount_lock_days}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                amount_lock_days: e.target.value ? Number(e.target.value) : null,
+              })
+            }
+          >
+            <option value="">{t('settings.profile.amountLockOff')}</option>
+            {[3, 7, 15, 30].map((d) => (
+              <option key={d} value={d}>
+                {t('settings.profile.amountLockAfter', { count: d })}
+              </option>
+            ))}
+          </SelectField>
           {canEdit && (
             <div className="flex items-end sm:col-span-2">
               <Button type="submit" loading={save.isPending} loadingLabel={t('actions.saving')}>

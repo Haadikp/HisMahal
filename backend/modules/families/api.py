@@ -1,7 +1,7 @@
 """HTTP API for M4 families, members, member search, consent and data requests."""
 
 import json
-from datetime import date
+from typing import Literal
 from uuid import UUID
 
 from django.db.models import Q
@@ -11,12 +11,14 @@ from ninja import Query, Router, Status
 from ninja.pagination import paginate
 
 from core import audit
-from core.csvexport import csv_response
+from core.csvexport import export_response
 from core.errors import NotFound
 from core.models import AuditEvent
 from core.pagination import PagePagination
+from core.pdf import pdf_response, render_pdf
 from core.permissions import require, require_any
 from modules.identity.access import has_field_group
+from modules.organisation.services import get_profile
 
 from . import services
 from .models import DataRequest, Family, Member, MemberConsent
@@ -86,26 +88,29 @@ def list_families(request: HttpRequest, filters: Query[FamilyFilters]):
     return _family_qs(filters)
 
 
-@router.get("/families/export.csv")
-def export_families(request: HttpRequest, filters: Query[FamilyFilters]):
+FAMILY_COLUMNS = [
+    ("family_no", "Family no"),
+    ("house_name", "House name"),
+    ("house_no", "House no"),
+    ("area", "Area"),
+    ("ward_no", "Ward"),
+    ("head", "Head"),
+    ("members", "Members"),
+    ("phone", "Phone"),
+    ("status", "Status"),
+]
+
+
+def _export_families(request: HttpRequest, filters: FamilyFilters, fmt: str, columns: str | None):
     require(request, "families", "export")
     contact = _contact(request)
     families = list(_family_qs(filters)[:50_000])
     rows = services.family_rows(families, contact=contact)
-    audit.record("export", table="families", note=f"{len(rows)} rows")
-    return csv_response(
-        f"families-{timezone.localdate():%Y%m%d}.csv",
-        [
-            "Family no",
-            "House name",
-            "House no",
-            "Area",
-            "Ward",
-            "Head",
-            "Members",
-            "Phone",
-            "Status",
-        ],
+    audit.record("export", table="families", note=f"{len(rows)} rows, {fmt}")
+    return export_response(
+        fmt,
+        f"families-{timezone.localdate():%Y%m%d}",
+        FAMILY_COLUMNS,
         (
             [
                 r["family_no"],
@@ -120,7 +125,23 @@ def export_families(request: HttpRequest, filters: Query[FamilyFilters]):
             ]
             for r in rows
         ),
+        wanted=columns,
+        title="Families",
     )
+
+
+@router.get("/families/export.csv")
+def export_families(
+    request: HttpRequest, filters: Query[FamilyFilters], columns: str | None = None
+):
+    return _export_families(request, filters, "csv", columns)
+
+
+@router.get("/families/export.xlsx")
+def export_families_xlsx(
+    request: HttpRequest, filters: Query[FamilyFilters], columns: str | None = None
+):
+    return _export_families(request, filters, "xlsx", columns)
 
 
 @router.get("/families/check-duplicates", response=list[DuplicateMatch])
@@ -255,23 +276,10 @@ def _member_qs(filters: MemberFilters):
         qs = qs.filter(status=filters.status)
     if filters.gender:
         qs = qs.filter(gender=filters.gender)
-    today = timezone.localdate()
-    if filters.age_min is not None:
-        # age >= n  <=>  born on or before today minus n years
-        qs = qs.filter(dob__lte=_years_ago(today, filters.age_min))
-    if filters.age_max is not None:
-        # age <= n  <=>  born after today minus (n + 1) years
-        qs = qs.filter(dob__gt=_years_ago(today, filters.age_max + 1))
+    qs = services.filter_by_age(qs, filters.age_min, filters.age_max)
     if filters.education_level_id:
         qs = qs.filter(education_spec__category__level__public_id=filters.education_level_id)
     return qs.order_by("name", "id")
-
-
-def _years_ago(today: date, years: int) -> date:
-    try:
-        return today.replace(year=today.year - years)
-    except ValueError:  # 29 February
-        return today.replace(year=today.year - years, day=28)
 
 
 def _member_row(m: Member, contact: bool) -> dict:
@@ -308,42 +316,48 @@ def list_members(request: HttpRequest, filters: Query[MemberFilters]):
     return _member_qs(filters)
 
 
-@router.get("/members/export.csv")
-def export_members(request: HttpRequest, filters: Query[MemberFilters]):
+MEMBER_COLUMNS = [
+    ("name", "Name"),
+    ("relation", "Relation"),
+    ("gender", "Gender"),
+    ("age", "Age"),
+    ("phone", "Phone"),
+    ("status", "Status"),
+    ("family_no", "Family no"),
+    ("house_name", "House name"),
+    ("area", "Area"),
+    ("education", "Education"),
+]
+
+
+def _export_members(request: HttpRequest, filters: MemberFilters, fmt: str, columns: str | None):
     require_any(request, ("families", "export"), ("member_search", "export"))
     contact = _contact(request)
     members = list(_member_qs(filters)[:100_000])
-    audit.record("export", table="members", note=f"{len(members)} rows")
-    return csv_response(
-        f"members-{timezone.localdate():%Y%m%d}.csv",
-        [
-            "Name",
-            "Relation",
-            "Gender",
-            "Age",
-            "Phone",
-            "Status",
-            "Family no",
-            "House name",
-            "Area",
-            "Education",
-        ],
+    audit.record("export", table="members", note=f"{len(members)} rows, {fmt}")
+    return export_response(
+        fmt,
+        f"members-{timezone.localdate():%Y%m%d}",
+        MEMBER_COLUMNS,
         (
-            [
-                r["name"],
-                r["relation"],
-                r["gender"],
-                r["age"] if r["age"] is not None else "",
-                r["phone"],
-                r["status"],
-                r["family_no"],
-                r["house_name"],
-                r["area"],
-                r["education"],
-            ]
+            [r[key] if r[key] is not None else "" for key, _ in MEMBER_COLUMNS]
             for r in (_member_row(m, contact) for m in members)
         ),
+        wanted=columns,
+        title="Members",
     )
+
+
+@router.get("/members/export.csv")
+def export_members(request: HttpRequest, filters: Query[MemberFilters], columns: str | None = None):
+    return _export_members(request, filters, "csv", columns)
+
+
+@router.get("/members/export.xlsx")
+def export_members_xlsx(
+    request: HttpRequest, filters: Query[MemberFilters], columns: str | None = None
+):
+    return _export_members(request, filters, "xlsx", columns)
 
 
 @router.patch("/members/{public_id}", response=MemberOut)
@@ -483,8 +497,8 @@ def reject_data_request(request: HttpRequest, public_id: UUID, payload: Decision
 
 
 @router.get("/data-requests/{public_id}/export")
-def download_export(request: HttpRequest, public_id: UUID):
-    """The member's data as JSON, once an export request is approved."""
+def download_export(request: HttpRequest, public_id: UUID, format: Literal["json", "pdf"] = "json"):
+    """The member's data as JSON or a readable PDF (FR-4.7), once an export request is approved."""
     require(request, "data_requests", "view")
     req = _get_request(public_id)
     if req.kind != DataRequest.Kind.EXPORT or req.status != DataRequest.Status.DONE:
@@ -492,9 +506,45 @@ def download_export(request: HttpRequest, public_id: UUID):
     member = Member.all_objects.select_related(*services.MEMBER_RELATED, "family__area").get(
         pk=req.member_id
     )
-    audit.record("export", table="data_requests", record_id=req.public_id, note="bundle downloaded")
-    body = json.dumps(services.export_bundle(member), ensure_ascii=False, indent=2, default=str)
+    audit.record(
+        "export",
+        table="data_requests",
+        record_id=req.public_id,
+        note=f"bundle downloaded ({format})",
+    )
+    bundle = services.export_bundle(member)
+    if format == "pdf":
+        now = timezone.localtime()
+        data = render_pdf(
+            "pdf/member_bundle.html",
+            {
+                "b": bundle,
+                "member_rows": _labelled(bundle["member"]),
+                "family_rows": _labelled(bundle["family"]),
+                "generated": f"{now:%d-%m-%Y %H:%M}",
+                "mahal": get_profile(),
+                "printed_note": f"Printed {now:%d-%m-%Y %H:%M} by {request.user.get_username()}",
+            },
+        )
+        return pdf_response(f"member-data-{req.public_id}.pdf", data, inline=False)
+    body = json.dumps(bundle, ensure_ascii=False, indent=2, default=str)
     resp = HttpResponse(body, content_type="application/json; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="member-data-{req.public_id}.json"'
     resp["Cache-Control"] = "no-store"
     return resp
+
+
+def _labelled(d: dict) -> list[tuple[str, str]]:
+    """Readable labels for the PDF: family_no -> Family no. Nested values are flattened."""
+    out = []
+    for key, value in d.items():
+        if key in ("id", "family_id"):
+            continue
+        if isinstance(value, dict):
+            value = ", ".join(str(v) for v in value.values() if v not in (None, ""))
+        elif isinstance(value, list | tuple):
+            value = ", ".join(str(v) for v in value)
+        elif isinstance(value, bool):
+            value = "Yes" if value else "No"
+        out.append((key.replace("_", " ").capitalize(), "" if value is None else str(value)))
+    return out

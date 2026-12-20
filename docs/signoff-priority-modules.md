@@ -8,21 +8,23 @@ CI. It does **not** mean independently reviewed or penetration-tested.
 
 | Area | State |
 | --- | --- |
-| Requirements done | 45 of the 50 functional requirements (FR-0.1 to FR-14.4) in the priority modules |
-| Partly done | FR-0.2, FR-4.4, FR-4.5, FR-4.7, FR-7.4 (see below) |
+| Requirements done | 48 of the 50 functional requirements (FR-0.1 to FR-14.4) in the priority modules |
+| Partly done | FR-0.2 (no on-screen column chooser) and FR-4.4 (speed target needs the k6 run on staging); see below |
 | Not started | None in the priority modules; M5, M6, M8, M9, M11, M12, M13 are not built |
 | Automated tests | 263 backend (90% line coverage of `core` and `modules`), 82 frontend (with axe accessibility checks), Docker stack smoke test, backup and restore drill |
 | Static checks | ruff, mypy, import-linter, Bandit, pip-audit, ESLint, TypeScript, Prettier, npm audit: clean |
 
 ## Partly done
 
-| ID | What is missing |
+Updated 20 December 2026 (go-live preparation).
+
+| ID | State |
 | --- | --- |
-| FR-0.2 | Lists have server search, filters, pagination and CSV export. There is no column chooser, and lists export CSV only; Excel and PDF come from the Reports page. |
-| FR-4.4 | Search uses trigram indexes, but the "under 1 second for 50,000 members" target has not been measured. Needs the k6 test with seeded data. |
-| FR-4.5 | Family and member lists filter by area and status (and more on Member Search). Age-range and education filters are on Member Search, not on the report lists. |
-| FR-4.7 | The member data bundle is JSON; a PDF version is not built. |
-| FR-7.4 | The optional "amount locked after 7 days" rule is not applied; edits are limited by period locks (BR-7), as agreed in the M7 notes. |
+| FR-0.2 | **Mostly done.** Family and member lists export CSV and Excel (Export Excel button). The export endpoints take `columns=` to pick columns, but there is no on-screen column chooser yet; lists show a fixed set of columns. |
+| FR-4.4 | Search uses trigram indexes. The "under 1 second for 50,000 members" target still has to be measured: seed staging with `manage.py seed_loadtest` and run `loadtest/mahal.js` (k6). |
+| FR-4.5 | **Done.** The Member list report has gender, age-range and education filters (same rules as Member Search) and an Education column. |
+| FR-4.7 | **Done.** The member data bundle downloads as JSON or PDF (`?format=pdf`). |
+| FR-7.4 | **Done.** Optional "amount locked after N days" rule in the mahal profile (off by default; 3, 7, 15 or 30 days). Only a Super Admin can change a locked amount; other fields stay editable; period locks still apply. |
 
 ## Business rules BR-1 to BR-12
 
@@ -41,10 +43,12 @@ locking. Tests: `modules/accounts/tests`, `modules/organisation/tests`,
 | LCP 2.5 s, INP 200 ms, CLS 0.1 | **Not measured.** The main script is 600 kB (188 kB compressed), above the size warning. |
 | WCAG 2.2 AA | axe passes on every page that has a test. No manual keyboard or screen reader pass yet. |
 | Browsers | Playwright tests exist in `e2e/` but do not run in CI yet. No phone check yet. |
-| Availability 99.5%, RPO 24 h, RTO 4 h | Health endpoints and nightly backups are in place; restore is scripted and tested in CI. No uptime monitor is set up. Off-server copies are documented but not set up. |
-| Security: no high or critical findings | Bandit, pip-audit and npm audit are clean. **No ZAP scan and no penetration test yet.** |
+| Availability 99.5%, RPO 24 h, RTO 4 h | Health endpoints and nightly backups are in place; restore is scripted and tested in CI. The backup container now copies each encrypted backup off-site (rclone, any S3-compatible bucket) when `OFFSITE_REMOTE` is set; it needs a bucket and key. No uptime monitor is set up. |
+| Security: no high or critical findings | Bandit, pip-audit and npm audit are clean. CI now also runs a passive OWASP ZAP baseline scan of the Docker stack (report kept as a build artifact) and a gitleaks secret scan of the whole history. **No ZAP scan of staging over HTTPS and no penetration test yet.** |
 
 ## Before going live
+
+The full step-by-step list, with what needs a person, is in `docs/go-live.md`.
 
 1. Independent penetration test (login, two-step login, sessions, file upload and download,
    every API endpoint, report exports, the backup request).

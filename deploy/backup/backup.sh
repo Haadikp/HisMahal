@@ -9,6 +9,12 @@
 #   weekly/, monthly/              copies kept on Sundays and on the 1st of the month
 #   status/last.json               result of the last run; status/last-ok.json of the last good one
 # Retention: 7 daily, 4 weekly, 12 monthly (override with KEEP_DAILY, KEEP_WEEKLY, KEEP_MONTHLY).
+# Off-site copy: when OFFSITE_REMOTE is set (an rclone remote and path, e.g. offsite:mahal-backups),
+# each new encrypted file is also copied there, so a lost or damaged server does not take the
+# backups with it. The remote only ever sees age-encrypted files. Configure the remote with
+# RCLONE_CONFIG_OFFSITE_* variables (see docs/go-live.md). Copies older than OFFSITE_KEEP_DAYS
+# (default 400) are deleted from the remote. A failed off-site copy does not fail the backup,
+# but status/last.json records it ("offsite":"failed") and the message says so.
 # Only the PUBLIC age key is on the server. The private key stays off the server; it is only
 # needed to restore (see restore.sh).
 set -eu
@@ -20,6 +26,9 @@ FILES_DIR="${FILE_STORAGE_ROOT:-/var/lib/mahal/files}"
 KEEP_DAILY="${KEEP_DAILY:-7}"
 KEEP_WEEKLY="${KEEP_WEEKLY:-4}"
 KEEP_MONTHLY="${KEEP_MONTHLY:-12}"
+OFFSITE_REMOTE="${OFFSITE_REMOTE:-}"
+OFFSITE_KEEP_DAYS="${OFFSITE_KEEP_DAYS:-400}"
+OFFSITE="not_configured"
 : "${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT (age public key, age1...)}"
 : "${PGHOST:?}" "${PGDATABASE:?}" "${PGUSER:?}"
 
@@ -31,9 +40,9 @@ mkdir -p "$TMP"
 
 write_status() {
   # $1 status, $2 message. Plain printf JSON: values are generated here, never user input.
-  printf '{"status":"%s","kind":"%s","request_id":"%s","started_at":"%s","finished_at":"%s","database":"%s","files":"%s","database_bytes":%s,"files_bytes":%s,"database_sha256":"%s","message":"%s"}\n' \
+  printf '{"status":"%s","kind":"%s","request_id":"%s","started_at":"%s","finished_at":"%s","database":"%s","files":"%s","database_bytes":%s,"files_bytes":%s,"database_sha256":"%s","offsite":"%s","message":"%s"}\n' \
     "$1" "$KIND" "$REQUEST_ID" "$STARTED" "$(date -Iseconds)" "${DB_NAME:-}" "${FILES_NAME:-}" \
-    "${DB_BYTES:-0}" "${FILES_BYTES:-0}" "${DB_SHA:-}" "$2" > "$BACKUP_DIR/status/last.json.tmp"
+    "${DB_BYTES:-0}" "${FILES_BYTES:-0}" "${DB_SHA:-}" "$OFFSITE" "$2" > "$BACKUP_DIR/status/last.json.tmp"
   mv "$BACKUP_DIR/status/last.json.tmp" "$BACKUP_DIR/status/last.json"
 }
 
@@ -99,7 +108,25 @@ prune daily "$KEEP_DAILY"
 prune weekly "$KEEP_WEEKLY"
 prune monthly "$KEEP_MONTHLY"
 
-write_status ok "Backup completed"
+# 5. Off-site copy of the new files (already encrypted). Keeps the same daily/weekly/monthly
+# folders; remote retention is by age so it never depends on the server's clock alone.
+MESSAGE="Backup completed"
+if [ -n "$OFFSITE_REMOTE" ]; then
+  OFFSITE="ok"
+  for f in "$DB_NAME" $FILES_NAME; do
+    rclone copyto --retries 3 --low-level-retries 5 --quiet \
+      "$BACKUP_DIR/daily/$f" "$OFFSITE_REMOTE/daily/$f" || OFFSITE="failed"
+  done
+  rclone delete --min-age "${OFFSITE_KEEP_DAYS}d" --quiet "$OFFSITE_REMOTE" || true
+  if [ "$OFFSITE" = "ok" ]; then
+    MESSAGE="Backup completed and copied off-site"
+  else
+    MESSAGE="Backup completed on this server, but the off-site copy failed"
+    echo "warning: off-site copy to $OFFSITE_REMOTE failed" >&2
+  fi
+fi
+
+write_status ok "$MESSAGE"
 DONE=1
 cp "$BACKUP_DIR/status/last.json" "$BACKUP_DIR/status/last-ok.json"
 echo "backup ok: $DB_NAME ($DB_BYTES bytes)"

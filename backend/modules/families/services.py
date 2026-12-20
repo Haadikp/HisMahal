@@ -691,3 +691,26 @@ def decide_data_request(req: DataRequest, *, approve: bool, note: str, user) -> 
         note="approved" if approve else "rejected",
     )
     return req
+
+
+# ---------------------------------------------------------------- age filter (FR-4.5)
+
+
+def _years_ago(today: date, years: int) -> date:
+    try:
+        return today.replace(year=today.year - years)
+    except ValueError:  # 29 February
+        return today.replace(year=today.year - years, day=28)
+
+
+def filter_by_age(qs, age_min: int | None, age_max: int | None):
+    """Members aged age_min..age_max today (either end optional). Members without a date of
+    birth are left out when any age limit is given."""
+    today = timezone.localdate()
+    if age_min is not None:
+        # age >= n  <=>  born on or before today minus n years
+        qs = qs.filter(dob__lte=_years_ago(today, age_min))
+    if age_max is not None:
+        # age <= n  <=>  born after today minus (n + 1) years
+        qs = qs.filter(dob__gt=_years_ago(today, age_max + 1))
+    return qs

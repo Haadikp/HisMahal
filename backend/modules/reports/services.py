@@ -611,7 +611,16 @@ def family_list(area_public_id=None, status=None, *, contact: bool) -> Table:
     )
 
 
-def member_list(area_public_id=None, status=None, *, contact: bool) -> Table:
+def member_list(
+    area_public_id=None,
+    status=None,
+    *,
+    contact: bool,
+    gender: str | None = None,
+    age_min: int | None = None,
+    age_max: int | None = None,
+    education_level_id=None,
+) -> Table:
     from modules.families import services as fam
     from modules.families.models import Member
 
@@ -622,6 +631,11 @@ def member_list(area_public_id=None, status=None, *, contact: bool) -> Table:
         qs = qs.filter(family__area__public_id=area_public_id)
     if status:
         qs = qs.filter(status=status)
+    if gender:
+        qs = qs.filter(gender=gender)
+    qs = fam.filter_by_age(qs, age_min, age_max)
+    if education_level_id:
+        qs = qs.filter(education_spec__category__level__public_id=education_level_id)
     rows = [
         {
             "family_no": m.family.family_no,
@@ -631,6 +645,7 @@ def member_list(area_public_id=None, status=None, *, contact: bool) -> Table:
             "age": fam.age_on(m.dob),
             "phone": m.phone if contact else fam.mask_phone(m.phone),
             "area": m.family.area.name,
+            "education": m.education_spec.name if m.education_spec else "",
             "status": m.get_status_display(),
         }
         for m in qs.order_by("family__family_no", "-is_head", "dob")[:100_000]
@@ -646,6 +661,7 @@ def member_list(area_public_id=None, status=None, *, contact: bool) -> Table:
             Column("age", "Age", "int"),
             Column("phone", "Phone"),
             Column("area", "Area"),
+            Column("education", "Education"),
             Column("status", "Status"),
         ],
         rows=rows,

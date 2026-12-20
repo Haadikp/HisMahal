@@ -351,6 +351,18 @@ class TestPeopleLists:
         resp, _ = call(accountant, "get", "/reports/member-list?format=csv")
         assert resp.status_code == 403
 
+    def test_member_list_age_gender_filters(self, admin, family):
+        # The head was born in 1970.
+        body = ok(admin, "get", "/reports/member-list?age_min=40&gender=male")
+        assert [r["name"] for r in body["rows"]] == ["Muhammed Ali K"]
+        assert "education" in [c["key"] for c in body["columns"]]
+        body = ok(admin, "get", "/reports/member-list?age_max=30")
+        assert body["rows"] == []
+        resp, _ = call(admin, "get", "/reports/member-list?age_min=50&age_max=20")
+        assert resp.status_code == 422
+        resp, _ = call(admin, "get", "/reports/member-list?gender=x")
+        assert resp.status_code == 422
+
     def test_bad_status(self, admin, family):
         resp, _body = call(admin, "get", "/reports/family-list?status=gone")
         assert resp.status_code == 422

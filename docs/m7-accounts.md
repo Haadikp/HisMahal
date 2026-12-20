@@ -45,8 +45,10 @@ per sub-committee, one per bank account, one opening-balance account per sub-com
 
 ## Decisions made
 
-- The "7 day" edit limit in FR-7.4 is not applied (BR-7 makes it an off-by-default setting).
-  Edits are limited by period locks instead.
+- The "7 day" amount lock in FR-7.4 is an optional setting (BR-7), off by default: Settings,
+  Mahal profile, "Lock voucher amounts" (3, 7, 15 or 30 days after the voucher was entered).
+  When on, only a Super Admin can change a locked amount (audited like any edit); narration,
+  party and other fields stay editable, and period locks still apply on top.
 - A bank account with an opening balance can only be saved once a financial year covering
   its opening date exists.
 - PDF engine: WeasyPrint. The Docker image installs Pango and the Noto fonts (Malayalam).

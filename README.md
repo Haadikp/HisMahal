@@ -4,9 +4,9 @@ A web-based management system for a Muslim mahal (mosque community): families an
 sub-committees, accounts, contributions, certificates, burial records and reports.
 Internal, login-only tool. Built as a modular monolith.
 
-> Status: **M0 Platform**, **M1 Organisation core** and **M2 Identity and access** built and
-> tested on branch `build/priority-modules`. Next: M3 Masters, M4 Families, M7 Accounts, M10
-> Reports, M14 Operations. Module notes are in `docs/`.
+> Status: priority modules M0, M1, M2, M3, M4, M7, M10 and M14 built and tested. Go-live
+> preparation is in progress: see `docs/signoff-priority-modules.md` for what is done and
+> `docs/go-live.md` for the launch checklist. Module notes are in `docs/`.
 
 ## Stack
 
@@ -99,9 +99,9 @@ smoke test of the whole stack.
 5. Start: `docker compose -f docker-compose.yml -f compose.prod.yml up -d --build`.
 6. Check: `curl -fsS https://<your domain>/readyz`.
 
-Backups, restore drills, monitoring and the rollback procedure are delivered in module M14.
-Until then, take a manual dump before every upgrade:
-`docker compose exec db pg_dump -U mahal -Fc mahal > backup-$(date +%F).dump`.
+Nightly encrypted backups, the off-site copy and restore drills are described in
+`deploy/backup/backup.sh` and `docs/go-live.md`. **Before go-live, work through
+`docs/go-live.md`.** Take a backup from the Backup page before every upgrade.
 
 ### Upgrade and rollback
 

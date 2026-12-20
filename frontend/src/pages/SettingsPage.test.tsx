@@ -13,6 +13,7 @@ const profile = {
   phone: '',
   email: '',
   fy_start_month: 4,
+  amount_lock_days: null,
   has_logo: false,
   version: 3,
 };

@@ -9,10 +9,19 @@ import { API_BASE, ApiError, apiRequest } from '../../lib/api';
 import { useCan } from '../../lib/auth';
 import type { AccountHead, BankAccount, Page } from '../../lib/types';
 import { useSubCommittees } from '../accounts/shared';
-import { useAreas } from '../families/shared';
+import { useAreas, useEducationLevels } from '../families/shared';
 import { ExportLinks, type Report, ReportTable } from './ReportTable';
 
-type Filter = 'period' | 'asOn' | 'sc' | 'scRequired' | 'bank' | 'head' | 'area' | 'status';
+type Filter =
+  | 'period'
+  | 'asOn'
+  | 'sc'
+  | 'scRequired'
+  | 'bank'
+  | 'head'
+  | 'area'
+  | 'status'
+  | 'person';
 
 interface Def {
   name: string;
@@ -29,7 +38,7 @@ const REPORTS: Def[] = [
   { name: 'head-ledger', filters: ['period', 'head', 'sc'] },
   { name: 'committee-statement', filters: ['period'] },
   { name: 'family-list', filters: ['area', 'status'], people: 'family' },
-  { name: 'member-list', filters: ['area', 'status'], people: 'member' },
+  { name: 'member-list', filters: ['area', 'status', 'person'], people: 'member' },
 ];
 
 const STATUSES = {
@@ -46,6 +55,10 @@ interface Values {
   head_id: string;
   area_id: string;
   status: string;
+  gender: string;
+  age_min: string;
+  age_max: string;
+  education_level_id: string;
 }
 
 const EMPTY: Values = {
@@ -57,6 +70,10 @@ const EMPTY: Values = {
   head_id: '',
   area_id: '',
   status: '',
+  gender: '',
+  age_min: '',
+  age_max: '',
+  education_level_id: '',
 };
 
 const KEYS: Record<Filter, (keyof Values)[]> = {
@@ -68,6 +85,7 @@ const KEYS: Record<Filter, (keyof Values)[]> = {
   head: ['head_id'],
   area: ['area_id'],
   status: ['status'],
+  person: ['gender', 'age_min', 'age_max', 'education_level_id'],
 };
 
 function queryString(def: Def, values: Values): string {
@@ -93,6 +111,7 @@ export function ReportsPage() {
 
   const scs = useSubCommittees();
   const areas = useAreas();
+  const levels = useEducationLevels();
   const heads = useQuery({
     queryKey: ['account-heads', false],
     queryFn: () => apiRequest<AccountHead[]>('/account-heads'),
@@ -250,6 +269,50 @@ export function ReportsPage() {
               </option>
             ))}
           </SelectField>
+        )}
+        {has('person') && (
+          <>
+            <SelectField
+              label={t('families.gender')}
+              value={values.gender}
+              onChange={set('gender')}
+              error={fieldErr('gender')}
+            >
+              <option value="">{t('common.all')}</option>
+              <option value="male">{t('families.genders.male')}</option>
+              <option value="female">{t('families.genders.female')}</option>
+            </SelectField>
+            <TextField
+              label={t('memberSearch.ageMin')}
+              type="number"
+              min={0}
+              max={130}
+              value={values.age_min}
+              onChange={set('age_min')}
+              error={fieldErr('age_min')}
+            />
+            <TextField
+              label={t('memberSearch.ageMax')}
+              type="number"
+              min={0}
+              max={130}
+              value={values.age_max}
+              onChange={set('age_max')}
+              error={fieldErr('age_max')}
+            />
+            <SelectField
+              label={t('masters.education.levels')}
+              value={values.education_level_id}
+              onChange={set('education_level_id')}
+            >
+              <option value="">{t('common.all')}</option>
+              {(levels.data ?? []).map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </SelectField>
+          </>
         )}
         <div className="flex items-end">
           <Button type="submit">{t('reports.show')}</Button>

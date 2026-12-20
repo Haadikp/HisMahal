@@ -49,6 +49,9 @@ def update_mahal(request: HttpRequest, payload: MahalProfileIn):
     require(request, "settings", "edit")
     data = payload.dict(exclude={"version"})
     data["email"] = data["email"] or ""
+    if "amount_lock_days" not in payload.model_fields_set:
+        # Older clients do not send it; leave the setting as it is.
+        data.pop("amount_lock_days")
     return services.update_profile(data, user=request.user, expected_version=payload.version)
 
 

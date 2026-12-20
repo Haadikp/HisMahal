@@ -61,6 +61,15 @@ export function FamiliesPage() {
               {t('families.exportCsv')}
             </a>
           )}
+          {can('families', 'export') && (
+            <a
+              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+              href={`${API_BASE}/families/export.xlsx?${filterOnly}`}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              {t('families.exportExcel')}
+            </a>
+          )}
           {can('families', 'add') && (
             <Link
               to="/families/new"

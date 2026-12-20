@@ -19,6 +19,7 @@ class MahalProfileOut(Schema):
     phone: str
     email: str
     fy_start_month: int
+    amount_lock_days: int | None
     has_logo: bool
     version: int
 
@@ -37,6 +38,7 @@ class MahalProfileIn(StrictSchema):
     phone: str = ""
     email: EmailStr | None = None
     fy_start_month: int = Field(4, ge=1, le=12)
+    amount_lock_days: int | None = Field(None, ge=1, le=90)
 
     @field_validator("name")
     @classmethod

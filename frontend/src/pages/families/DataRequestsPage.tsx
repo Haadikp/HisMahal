@@ -122,6 +122,14 @@ export function DataRequestsPage() {
                       {t('dataRequests.download')}
                     </a>
                   )}
+                  {r.kind === 'export' && r.status === 'done' && (
+                    <a
+                      className="inline-flex min-h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium"
+                      href={`${API_BASE}/data-requests/${r.id}/export?format=pdf`}
+                    >
+                      {t('dataRequests.downloadPdf')}
+                    </a>
+                  )}
                 </div>
               </li>
             ))}

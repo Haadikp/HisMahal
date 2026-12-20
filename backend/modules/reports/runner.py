@@ -6,6 +6,7 @@ from uuid import UUID
 
 from django.utils import timezone
 from ninja import Schema
+from pydantic import Field
 
 from core.errors import ValidationFailed
 from modules.families.models import Family, Member
@@ -39,6 +40,11 @@ class ReportFilters(Schema):
     head_id: UUID | None = None
     area_id: UUID | None = None
     status: str | None = None
+    # Member list only (FR-4.5): the same filters as Member Search.
+    gender: str | None = None
+    age_min: int | None = Field(None, ge=0, le=130)
+    age_max: int | None = Field(None, ge=0, le=130)
+    education_level_id: UUID | None = None
 
 
 def _period(f: ReportFilters) -> tuple[date, date]:
@@ -69,7 +75,19 @@ def build(name: str, f: ReportFilters, user) -> Table:
             return services.family_list(
                 f.area_id, _status(f.status, Family.Status), contact=contact
             )
-        return services.member_list(f.area_id, _status(f.status, Member.Status), contact=contact)
+        if f.gender and f.gender not in Member.Gender.values:
+            raise ValidationFailed(fields={"gender": ["Choose a valid gender."]})
+        if f.age_min is not None and f.age_max is not None and f.age_min > f.age_max:
+            raise ValidationFailed(fields={"age_max": ["Must be at least the minimum age."]})
+        return services.member_list(
+            f.area_id,
+            _status(f.status, Member.Status),
+            contact=contact,
+            gender=f.gender or None,
+            age_min=f.age_min,
+            age_max=f.age_max,
+            education_level_id=f.education_level_id,
+        )
     start, end = _period(f)
     if name == "income-expenditure":
         return services.income_expense(start, end, sc)
