@@ -49,7 +49,7 @@ project tracker, with the date and who did it.
       Put only the public key (`age1...`) in `BACKUP_AGE_RECIPIENT`. Keep `mahal-backup.key`
       on two USB drives held by two office bearers, plus a printed copy in the mahal safe.
 - [ ] Off-site storage key (`RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID` and `..._SECRET_ACCESS_KEY`).
-- [ ] On the server: `chmod 600 .env`. Never commit `.env` (CI fails if a secret is committed).
+- [ ] On the server: `chmod 600 .env`. Never commit `.env` (once the CI security scans are on, CI fails if a secret is committed).
 
 ## 4. Server setup
 
@@ -100,8 +100,10 @@ Follow "Production deployment" in the README, then:
       than 1% errors, 50 users for 10 minutes. Note the results in `docs/signoff-priority-modules.md`.
 - [ ] Note: the login rate limits (5 failures per account, 20 per address in 15 minutes) only
       count failures, so a correct password in k6 does not trip them.
-- [ ] ZAP: CI runs a passive ZAP baseline scan on every push and uploads the report as the
-      `zap-baseline-report` artifact. Also run it against staging over HTTPS:
+- [ ] **Hadi:** switch on the CI security scans: copy `deploy/ci/ci.yml` over
+      `.github/workflows/ci.yml` (steps in `deploy/ci/README.md`). CI then runs a passive ZAP
+      baseline scan and a gitleaks secret scan on every push.
+- [ ] ZAP against staging over HTTPS as well:
       `docker run --rm -v "$PWD:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://staging.<domain>/ -r zap.html`.
       Fix every FAIL; review every WARN.
 - [ ] Lighthouse on the login page and the dashboard on a mid-range phone profile (LCP 2.5 s,

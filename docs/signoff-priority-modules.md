@@ -44,7 +44,7 @@ locking. Tests: `modules/accounts/tests`, `modules/organisation/tests`,
 | WCAG 2.2 AA | axe passes on every page that has a test. No manual keyboard or screen reader pass yet. |
 | Browsers | Playwright tests exist in `e2e/` but do not run in CI yet. No phone check yet. |
 | Availability 99.5%, RPO 24 h, RTO 4 h | Health endpoints and nightly backups are in place; restore is scripted and tested in CI. The backup container now copies each encrypted backup off-site (rclone, any S3-compatible bucket) when `OFFSITE_REMOTE` is set; it needs a bucket and key. No uptime monitor is set up. |
-| Security: no high or critical findings | Bandit, pip-audit and npm audit are clean. CI now also runs a passive OWASP ZAP baseline scan of the Docker stack (report kept as a build artifact) and a gitleaks secret scan of the whole history. **No ZAP scan of staging over HTTPS and no penetration test yet.** |
+| Security: no high or critical findings | Bandit, pip-audit and npm audit are clean. A passive OWASP ZAP baseline scan and a gitleaks secret scan are ready in `deploy/ci/ci.yml`; they run in CI once that file replaces `.github/workflows/ci.yml` (see `deploy/ci/README.md`). **No ZAP scan of staging over HTTPS and no penetration test yet.** |
 
 ## Before going live
 
