@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM python:3.13-slim AS base
+FROM python:3.15-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 # Pango/HarfBuzz and Noto fonts let WeasyPrint shape Malayalam correctly in PDFs.
 RUN apt-get update && apt-get install -y --no-install-recommends libpq5 curl \
